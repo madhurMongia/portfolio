@@ -1,0 +1,1883 @@
+/* ------------------------------------------------------------------ */
+/* Stations after the instrument track                                */
+/*                                                                    */
+/* One dark bench. Each station has one dominant object with its text */
+/* docked beside it, and each station is composed differently. Lines  */
+/* are drawn only where they measure or wire something; brass means   */
+/* live, active, selected or focused.                                 */
+
+:root {
+  --wrap: 90rem;
+  --pad-x: max(var(--gutter), calc((100% - var(--wrap)) / 2));
+  /* An engraved line: teal lifted just enough to read as a cut, not a border. */
+  --line: color-mix(in oklab, var(--teal) 82%, var(--silver));
+  --line-on: var(--silver);
+  /* Half the air between two stations: at least 20vh between them on desktop. */
+  --station: clamp(4.5rem, 12vh, 11rem);
+  --ui: 220ms var(--ease-out);
+}
+
+.registry,
+.story,
+.speed,
+.experience,
+.about,
+.contact {
+  padding: var(--station) var(--pad-x);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Every control in these stations: the same brass ring, offset clear of the face. */
+:is(.registry, .story, .speed, .experience, .about, .contact, .foot)
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* A figure inside a sentence: the display face's tabular numerals. */
+.fig {
+  font-family: var(--font-figure);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+/* Quiet text actions inside figures sit tight to their line. */
+.sys__controls .btn--quiet,
+.field__bar .btn--quiet,
+.race__foot .btn--quiet {
+  min-height: 2.75rem;
+  padding: 0;
+  font-size: 0.9375rem;
+}
+
+/* A latching key: it stays down while its state holds, and its lamp says why. */
+.latch::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--petrol) 22%, var(--porcelain));
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.3);
+  transition: background-color var(--ui);
+}
+
+.latch[data-on='true'] {
+  transform: translateY(1px);
+  background: color-mix(in oklab, var(--porcelain) 90%, var(--petrol));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.latch[data-on='true']::before {
+  background: var(--red);
+}
+
+/* ------------------------------------------------------------------ */
+/* Proof of Humanity: the towers own the left of the world; the live */
+/* schematic and its reading column dock on the right.                 */
+
+.registry {
+  display: grid;
+  gap: 0;
+}
+
+.registry__text {
+  display: contents;
+}
+
+.registry__text > .seg {
+  order: 1;
+}
+
+.registry > .sys {
+  order: 2;
+}
+
+.registry__text > .seg__panels {
+  order: 3;
+  margin-top: 2.75rem;
+}
+
+@media (min-width: 1100px) {
+  .registry {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    column-gap: clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+
+  .registry > .sys,
+  .registry__text > * {
+    grid-column: 2;
+  }
+}
+
+/* The column is narrow and the name is long: it is set smaller, in the same voice. */
+.registry h2 {
+  font-size: clamp(1.5rem, 0.5rem + 5.6vw, 4rem);
+  line-height: 0.9;
+  margin-bottom: 1.75rem;
+}
+
+/* On the narrowest phones "Proof of Humanity," can't stay on one line at this size. */
+@media (max-width: 24rem) {
+  .registry h2 {
+    font-size: 2.625rem;
+  }
+
+  .registry h2 .nowrap {
+    white-space: normal;
+  }
+}
+
+.registry__intro {
+  color: var(--fg-2);
+}
+
+/* Tabs: a selector dial laid flat. Labels sit on a ruler with a detent under
+   each; the brass index slides to the chosen one. */
+.seg {
+  position: relative;
+  display: flex;
+  gap: clamp(1.5rem, 4vw, 2.75rem);
+  margin: 2.5rem 0 2.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.seg button {
+  position: relative;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  font: 500 1rem/1 var(--font-body);
+  cursor: pointer;
+  transition: color var(--ui);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.seg button::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1px);
+  width: 1px;
+  height: 5px;
+  background: var(--line);
+}
+
+.seg button[aria-selected='true'],
+.seg button:hover {
+  color: var(--fg);
+}
+
+.seg__ind {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: var(--w, 0);
+  height: 2px;
+  background: var(--brass);
+  transform: translateX(var(--x, 0));
+  transition:
+    transform 280ms var(--ease-out),
+    width 280ms var(--ease-out);
+}
+
+/* The needle under the index: it points at the detent. */
+.seg__ind::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 2px;
+  width: 1px;
+  height: 8px;
+  background: var(--brass);
+}
+
+.panel {
+  min-width: 0;
+}
+
+/* Desktop: all panels share one cell, so switching never changes the column height. */
+@media (min-width: 1100px) {
+  .seg__panels {
+    display: grid;
+  }
+
+  .panel {
+    grid-area: 1 / 1;
+  }
+
+  .panel[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+}
+
+/* Narrower: the board sits between the tabs and the panel, so a tap lights
+   the board right below the finger and the panel reads after it. */
+@media (max-width: 1099px) {
+  .registry {
+    gap: 0;
+  }
+
+  .registry__text {
+    display: contents;
+  }
+
+  .registry__text > .seg {
+    order: 1;
+    margin-bottom: 2.75rem;
+  }
+
+  .registry > .sys {
+    order: 2;
+  }
+
+  .registry__text > .seg__panels {
+    order: 3;
+    margin-top: 3.5rem;
+    max-width: 40rem;
+  }
+}
+
+.panel:focus-visible {
+  outline-offset: 8px;
+}
+
+.panel.is-entering {
+  animation: panel-in 200ms var(--ease-out);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0.25;
+  }
+}
+
+.panel__lead {
+  font-size: var(--t-lede);
+  line-height: 1.4;
+  margin-bottom: 1.75rem;
+  letter-spacing: -0.005em;
+}
+
+.panel__lead strong {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.panel__list {
+  list-style: none;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.875rem;
+  color: var(--fg-2);
+  font-size: 1rem;
+  max-width: var(--measure);
+}
+
+.panel__try {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.panel__status {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--fg-2);
+  min-height: 3.2em;
+}
+
+[data-on='true'] + .panel__status {
+  color: var(--fg);
+}
+
+/* 247 merged pull requests, one square each; the seven open squares are others'. */
+.prs {
+  margin: 0;
+  max-width: 25rem;
+}
+
+.prs__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.prs__mine {
+  fill: color-mix(in oklab, var(--silver) 62%, var(--petrol));
+}
+
+.prs__other {
+  fill: none;
+  stroke: var(--silver);
+  stroke-width: 1;
+}
+
+.prs.is-run rect {
+  animation: cell-in 240ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 2ms);
+}
+
+@keyframes cell-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.prs figcaption {
+  margin: 0.5rem 0 0;
+  text-align: right;
+  font-size: 0.875rem;
+  color: var(--fg-2);
+}
+
+/* The keeper's day, to scale. */
+.ruler {
+  margin: 0;
+  max-width: 26rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ruler__row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: end;
+}
+
+.ruler__name {
+  font-size: 0.875rem;
+  color: var(--fg-2);
+  line-height: 1.6;
+}
+
+.ruler__track {
+  position: relative;
+  height: 1.375rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ruler__svg {
+  position: absolute;
+  inset: 0 0 3px;
+  width: 100%;
+  height: calc(100% - 3px);
+  fill: var(--fg);
+}
+
+.ruler.is-run .ruler__svg {
+  animation: sweep 2400ms linear backwards;
+}
+
+@keyframes sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.ruler__axis {
+  position: relative;
+  height: 1.375rem;
+  margin-left: 3.5rem;
+  font: 500 0.8125rem/1 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.ruler__axis span {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  top: 0.5rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.ruler__axis span::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -0.5rem;
+  height: 0.3125rem;
+  border-left: 1px solid var(--line);
+}
+
+.ruler__axis span:first-child {
+  transform: none;
+}
+
+.ruler__axis span:first-child::before {
+  left: 0;
+}
+
+.ruler__axis span:last-child {
+  transform: translateX(-100%);
+}
+
+.ruler__axis span:last-child::before {
+  left: auto;
+  right: 0;
+}
+
+/* The board ------------------------------------------------------- */
+
+.sys {
+  margin: 0;
+  min-width: 0;
+}
+
+.sys__board {
+  --spine: 6.5rem;
+  --inset: 2.5rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--spine) minmax(0, 1fr);
+  row-gap: 2.75rem;
+  padding: 0.25rem 0 0;
+  color: var(--fg-2);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sys__wires,
+.sys__tokens {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sys__tokens {
+  z-index: 3;
+}
+
+/* A component is a bar with end ticks, and a label set beside it. */
+.sys__node,
+.sys__rpc {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  cursor: pointer;
+  border-color: var(--line);
+  transition: border-color var(--ui);
+}
+
+.sys__node::before,
+.sys__node::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  height: 7px;
+  border-left: 1px solid;
+  border-color: inherit;
+}
+
+.sys__node::before {
+  left: 0;
+}
+
+.sys__node::after {
+  right: 0;
+}
+
+.sys__name {
+  font: 500 0.9375rem/1.2 var(--font-body);
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.sys__small {
+  white-space: nowrap;
+}
+
+/* App: the bus every read and write hangs from. */
+.sys__app {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 0 0.875rem 0.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sys__app::before,
+.sys__app::after {
+  top: auto;
+  bottom: -4px;
+}
+
+.sys__status {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.sys__status > span {
+  transition: color var(--ui);
+}
+
+.sys__via {
+  display: none;
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.is-down .sys__via {
+  display: inline;
+}
+
+/* A read that arrived through the fallback: the chain's name lights briefly. */
+.sys__status > .is-blink {
+  color: var(--brass);
+  transition-duration: 120ms;
+}
+
+/* Loaders: ten small marks on the app's underside. */
+.sys__loaders {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 1.5rem;
+  margin-inline: 1.25rem var(--inset);
+  cursor: pointer;
+}
+
+.sys__lrow {
+  display: flex;
+  justify-content: space-between;
+}
+
+.loader {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  transition: border-color var(--ui);
+}
+
+/* Subgraphs and the fallback RPC */
+.sys__sub {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.sys__sub--eth {
+  grid-column: 1;
+  margin-left: var(--inset);
+}
+
+.sys__sub--gno {
+  grid-column: 3;
+  margin-right: var(--inset);
+  align-items: flex-end;
+}
+
+.sys__down {
+  display: none;
+  color: var(--signal);
+}
+
+.is-down .sys__sub--gno {
+  border-top-style: dashed;
+  border-color: var(--red);
+}
+
+.is-down .sys__sub--gno .sys__chain {
+  display: none;
+}
+
+.is-down .sys__down {
+  display: block;
+}
+
+.sys__rpc {
+  grid-column: 2;
+  align-self: center;
+  margin: 0.75rem 0.5rem 0;
+  padding-top: 0.375rem;
+  border-top: 1px dashed var(--line);
+  text-align: center;
+  font-size: var(--t-fine);
+}
+
+.is-down .sys__rpc {
+  border-top-style: solid;
+  border-color: var(--brass);
+  color: var(--fg);
+}
+
+/* Registries: four rails between two bars, the state names engraved between them. */
+.sys__reg {
+  display: grid;
+  grid-template-rows: 2.5rem repeat(4, 2rem) 1.75rem;
+  border-block: 1px solid var(--line);
+}
+
+.sys__reg--eth {
+  grid-column: 1;
+}
+
+.sys__reg--gno {
+  grid-column: 3;
+}
+
+.sys__reg::before,
+.sys__reg::after {
+  top: auto;
+  bottom: -4px;
+}
+
+.sys__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem 0;
+}
+
+.sys__reg--gno .sys__head {
+  flex-direction: row-reverse;
+}
+
+.lane {
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+.lane--bridge {
+  background: none;
+}
+
+.sys__spine {
+  grid-column: 2;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: 2.5rem repeat(4, 2rem) 1.75rem;
+  padding-block: 1px;
+  font-size: var(--t-fine);
+  text-align: center;
+  cursor: pointer;
+}
+
+.sys__spine > span {
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
+  transition: color var(--ui);
+}
+
+.sys__spine > .sys__bridge {
+  align-self: end;
+  padding-bottom: 0.125rem;
+}
+
+/* Keeper */
+.sys__keeper {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.sys__keeper {
+  transition: border-color 420ms var(--ease-out);
+}
+
+.sys__keeper.is-firing {
+  border-color: var(--brass) !important;
+  transition-duration: 120ms;
+}
+
+.sys__keeper.is-firing .sys__name {
+  color: var(--brass);
+}
+
+/* Selecting a layer brightens its part of the drawing. */
+.sys__board[data-active='app'] .sys__app,
+.sys__board[data-active='indexing'] .sys__sub,
+.sys__board[data-active='indexing'] .loader,
+.sys__board[data-active='contracts'] .sys__reg,
+.sys__board[data-active='bots'] .sys__keeper {
+  border-color: var(--line-on);
+}
+
+.sys__board[data-active='contracts'] .sys__reg .lane:not(.lane--bridge) {
+  background-image: linear-gradient(var(--line-on), var(--line-on));
+}
+
+.sys__board[data-active='contracts'] .sys__spine > span,
+.sys__board[data-active='indexing'] .sys__loaders > .sys__small,
+.sys__board[data-active='bots'] .sys__keeper .sys__small,
+.sys__board[data-active='app'] .sys__status {
+  color: var(--fg);
+}
+
+/* Wires */
+.w {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  transition:
+    stroke 260ms ease,
+    opacity 260ms ease;
+}
+
+.w--rpc {
+  stroke-dasharray: 2 3;
+}
+
+.w--bridge.is-live {
+  stroke: var(--brass);
+}
+
+.sys__board[data-active='app'] [data-wband='app'],
+.sys__board[data-active='indexing'] [data-wband='indexing']:not(.w--rpc),
+.sys__board[data-active='bots'] [data-wband='bots'],
+.sys__board[data-active='contracts'] .w--bridge:not(.is-live) {
+  stroke: var(--line-on);
+}
+
+.is-down .w--rpc {
+  stroke: var(--brass);
+  stroke-dasharray: none;
+}
+
+.is-down .w--fan1,
+.is-down .w--index1,
+.sys__board.is-down[data-active='indexing'] .w--fan1 {
+  stroke: var(--red);
+  stroke-dasharray: 2 4;
+}
+
+.w.is-flash {
+  stroke: var(--brass);
+}
+
+.w.is-refused {
+  stroke: var(--signal);
+  stroke-dasharray: none;
+}
+
+/* Identities: a small dial with one mark. Never a face. */
+.tk {
+  transition: opacity 400ms ease;
+}
+
+.tk__body {
+  fill: var(--bg);
+  stroke: var(--silver);
+  stroke-width: 1;
+  transition:
+    fill 260ms ease,
+    stroke 260ms ease;
+}
+
+.tk__mark {
+  stroke: var(--silver);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  transition: stroke 260ms ease;
+}
+
+.tk--reg .tk__body {
+  fill: var(--porcelain);
+  stroke: var(--porcelain);
+}
+
+.tk--reg .tk__mark {
+  stroke: var(--petrol);
+}
+
+/* A registration carried over the bridge: the same dial, drawn hollow. */
+.tk--mirror.tk--reg .tk__body {
+  fill: var(--bg);
+  stroke: var(--porcelain);
+}
+
+.tk--mirror.tk--reg .tk__mark {
+  stroke: var(--porcelain);
+}
+
+.tk--new .tk__body,
+.tk--crossing .tk__body,
+.tk--mirror.tk--crossing .tk__body {
+  fill: var(--brass);
+  stroke: var(--brass);
+}
+
+.tk--new .tk__mark,
+.tk--crossing .tk__mark,
+.tk--mirror.tk--crossing .tk__mark {
+  stroke: var(--petrol);
+}
+
+.tk--rejected .tk__body {
+  fill: var(--bg);
+  stroke: var(--signal);
+}
+
+.tk--rejected .tk__mark {
+  stroke: var(--signal);
+}
+
+.tk--leaving {
+  opacity: 0;
+}
+
+.pulse {
+  fill: var(--brass);
+}
+
+/* Room above the keys for their invitation, so it never lies on the Keeper's label. */
+.sys__foot {
+  margin-top: 3.25rem;
+}
+
+.sys__controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+}
+
+.sys__cap {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+@media (max-width: 560px) {
+  .sys__board {
+    --spine: 4.75rem;
+    --inset: 1rem;
+    row-gap: 2.25rem;
+  }
+
+  .sys__app,
+  .sys__head {
+    padding-inline: 0.625rem;
+  }
+
+  .sys__head {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .sys__reg--gno .sys__head {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .sys__reg,
+  .sys__spine {
+    grid-template-rows: 3rem repeat(4, 2rem) 1.75rem;
+  }
+
+  .sys__spine {
+    font-size: var(--t-fine);
+  }
+
+  .sys__loaders {
+    margin-inline: 0.75rem;
+    column-gap: 0.875rem;
+  }
+
+  .sys__loaders > .sys__small {
+    white-space: normal;
+    width: 4.25rem;
+  }
+
+  .sys__keeper .sys__small {
+    width: 100%;
+    text-align: center;
+  }
+
+  .sys__controls {
+    justify-content: flex-start;
+  }
+
+  .sys__pause {
+    order: 3;
+  }
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Duplicate finder: the field leads on the left and holds still; the */
+/* beats pass on its right, each lighting as it reaches the eye line.  */
+
+.story__body {
+  display: grid;
+  gap: 2rem;
+}
+
+.story__text {
+  min-width: 0;
+}
+
+.story h2 {
+  font-size: clamp(2.75rem, 1.5rem + 3vw, 5rem);
+  line-height: 0.92;
+  max-width: 9ch;
+  margin-bottom: 1.75rem;
+}
+
+.story__lede {
+  color: var(--fg-2);
+  font-size: var(--t-lede);
+}
+
+.field {
+  margin: 0;
+  min-width: 0;
+}
+
+/* A free field in the world; the canvas remains the search surface. */
+.field__frame {
+  position: relative;
+  touch-action: manipulation;
+}
+
+.field__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.field__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.75rem;
+  margin-top: 0.5rem;
+}
+
+.field__out {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--fg);
+}
+
+.field__out:empty {
+  display: none;
+}
+
+/* Beats: a reading scale down the left, a brass index on the beat in play.
+   The title's weight is the state: light while waiting, heavy while read. */
+.steps {
+  list-style: none;
+  margin: 3rem 0 0;
+  padding: 0 0 0 1.75rem;
+  border-left: 1px solid var(--line);
+}
+
+.step {
+  padding: 2rem 0;
+  color: var(--fg-2);
+}
+
+.step h3 {
+  position: relative;
+  /* A title changes weight when its step is read; its lines are fixed in the markup, so the
+     heavier cut can never re-break them mid-scroll. */
+  white-space: nowrap;
+  margin-bottom: 1rem;
+  font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.75rem);
+  font-weight: 300;
+  font-stretch: 125%;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--fg-2);
+  transition:
+    color var(--ui),
+    font-weight 280ms var(--ease-out);
+}
+
+.step h3::before {
+  content: '';
+  position: absolute;
+  left: -1.75rem;
+  top: 0.5em;
+  width: 0.625rem;
+  height: 1px;
+  background: var(--line);
+  transition:
+    width var(--ui),
+    background-color var(--ui);
+}
+
+.step.is-on h3 {
+  font-weight: 720;
+  color: var(--fg);
+}
+
+.step.is-on h3::before {
+  width: 1.125rem;
+  height: 2px;
+  margin-top: -0.5px;
+  background: var(--brass);
+}
+
+.step p {
+  margin: 0;
+  transition: color var(--ui);
+}
+
+.step.is-on p {
+  color: var(--fg);
+}
+
+.story__coda {
+  margin-top: 3rem;
+  padding-left: 1.75rem;
+}
+
+.story__coda p:first-child {
+  color: var(--fg-2);
+  margin-bottom: 0.75rem;
+}
+
+.story__coda p:last-child {
+  margin: 0;
+}
+
+/* Two columns (the field held on the left while its steps pass on the right) on wide screens,
+   and on short wide ones too: a phone on its side has the width for it and not the height
+   for a field held across the top. */
+@media (min-width: 960px), (min-width: 600px) and (max-height: 30rem) {
+  .story__body {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    column-gap: clamp(2.5rem, 5vw, 6rem);
+    align-items: start;
+  }
+
+  .field {
+    position: sticky;
+    top: calc(var(--mast) + 1.5rem);
+  }
+
+  .field__frame,
+  .field__bar {
+    width: min(100%, calc(100svh - var(--mast) - 7rem));
+  }
+
+  .field__frame {
+    aspect-ratio: 1;
+  }
+
+  .step {
+    min-height: 36svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .step:first-child {
+    min-height: 30svh;
+    justify-content: flex-start;
+  }
+
+  .step:last-child {
+    min-height: 28svh;
+  }
+}
+
+/* Phones: heading first, then the field held under the masthead while the beats pass. */
+@media (max-width: 599px), (max-width: 959px) and (min-height: 30.01rem) {
+  .story__body {
+    gap: 0;
+  }
+
+  .story__text {
+    display: contents;
+  }
+
+  .story h2 {
+    order: 1;
+  }
+
+  .story__lede {
+    order: 2;
+    margin-bottom: 2.25rem;
+  }
+
+  /* The field is held under the masthead while the beats pass beneath it, so it stands on
+     smoked glass the width of the screen: the beats disappear under it as they do under the
+     masthead, instead of showing through the dots. */
+  .field {
+    order: 3;
+    position: sticky;
+    top: var(--mast);
+    z-index: 2;
+    margin-inline: calc(-1 * var(--pad-x));
+  }
+
+  /* (Over the free-floating figure reset in motion.css.) */
+  .story .field {
+    padding: 0.5rem var(--pad-x) 0.25rem;
+    background: rgb(10 29 30 / 0.94);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  /* The text below slides under a short falloff, not a hard edge. */
+  .field::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 1.5rem;
+    background: linear-gradient(rgb(10 29 30 / 0.94), rgb(10 29 30 / 0));
+    pointer-events: none;
+  }
+
+  /* The glass is the shade here. The bar's own pool would be trapped in the held figure and
+     lie over the beats coming up under it. */
+  .story .field__bar::before {
+    content: none;
+  }
+
+  .steps {
+    order: 4;
+  }
+
+  .story__coda {
+    order: 5;
+  }
+
+  .field__frame {
+    height: min(34svh, 26rem);
+  }
+
+  .step {
+    min-height: 40svh;
+  }
+
+  .step:last-child {
+    min-height: 24svh;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Speed: the widest type on the page, one measurement drawn to scale */
+/* under it, then the smaller wins measured against their own past.   */
+
+.speed {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  padding-top: calc(var(--station) + 5rem);
+}
+
+.speed > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.speed h2 {
+  font-size: clamp(2.75rem, 0.8rem + 5.6vw, 6rem);
+  line-height: 0.9;
+  margin: 0 0 2.25rem;
+}
+
+.speed__lede {
+  color: var(--fg-2);
+  font-size: var(--t-lede);
+  margin: 0;
+}
+
+@media (min-width: 1000px) {
+  .speed__lede {
+    grid-column: 1 / span 5;
+    /* As tall as its text, not as the race beside it: its pool ends under the last line. */
+    align-self: start;
+  }
+}
+
+.race {
+  margin: clamp(3rem, 9vh, 6rem) 0 0;
+}
+
+@media (min-width: 1000px) {
+  .race {
+    grid-column: 7 / -1;
+  }
+}
+
+.race__plot {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) 7rem;
+  grid-template-rows: 2rem 3.25rem 3.25rem;
+  column-gap: 0.875rem;
+  align-items: center;
+}
+
+.race__axis {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  height: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.race__tick {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  bottom: 0;
+  height: 5px;
+  border-left: 1px solid var(--line);
+}
+
+.race__tick--major {
+  height: 100%;
+  padding-left: 0.375rem;
+  border-left-color: var(--fg-2);
+  font: 500 0.875rem/1 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+
+.race__lane {
+  display: contents;
+}
+
+.race__lane--before > * {
+  grid-row: 2;
+}
+
+.race__lane--after > * {
+  grid-row: 3;
+}
+
+/* The bars are drawn to scale at every size: beside the world's lanes, they are what can be
+   read as a measurement. */
+
+.race__name {
+  grid-column: 1;
+  font-size: 1rem;
+  color: var(--fg-2);
+}
+
+/* Each lane is a rail; the bar is laid along it. */
+.race__track {
+  grid-column: 2;
+  position: relative;
+  height: 100%;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+.race__bar {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 0.4375rem);
+  height: 0.875rem;
+  transform-origin: left center;
+}
+
+.race__lane--before .race__bar {
+  width: var(--before, 90.9%);
+  background: var(--teal);
+}
+
+.race__lane--after .race__bar {
+  width: max(var(--after, 0.53%), 3px);
+  background: var(--porcelain);
+}
+
+/* Past twenty minutes, by an amount nobody wrote down. */
+.race__over {
+  position: absolute;
+  top: calc(50% - 0.4375rem);
+  height: 0.875rem;
+  left: var(--before, 90.9%);
+  right: 0;
+  background: repeating-linear-gradient(90deg, var(--teal) 0 4px, transparent 4px 8px);
+  -webkit-mask-image: linear-gradient(90deg, black, transparent);
+  mask-image: linear-gradient(90deg, black, transparent);
+  opacity: 0;
+  transition: opacity 500ms var(--ease-out);
+}
+
+.race:not(.is-armed) .race__over,
+.race.is-done .race__over {
+  opacity: 1;
+}
+
+.race__time {
+  grid-column: 3;
+  font: 600 clamp(1.0625rem, 0.9rem + 0.45vw, 1.5rem)/1 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.race__headwrap {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  position: relative;
+  align-self: stretch;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+/* The playhead is live while the replay runs. */
+.race__head {
+  position: absolute;
+  left: 0;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 1px;
+  background: var(--brass);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.race.is-running:not(.is-done) .race__head {
+  opacity: 1;
+}
+
+.race__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.75rem;
+  margin-top: 1rem;
+  padding-left: 0;
+}
+
+.race__foot figcaption {
+  font-size: 0.9375rem;
+  color: var(--fg-2);
+}
+
+/* The smaller wins. Where there is a before and an after, each sentence sits
+   on its own rail: the rail is the time before, the porcelain part is what is
+   left of it. One axis, shared, under both. */
+.speed__more {
+  display: grid;
+  gap: 4.5rem;
+  margin-top: clamp(5rem, 16vh, 11rem);
+}
+
+/* Wide screens: the rails and the ledger stand on the station's own twelve columns, so the
+   ledger's left edge is the race figure's (one right-hand column line, not two). */
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 1000px) {
+    .speed .speed__more {
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+      align-items: end;
+    }
+
+    .speed .share {
+      grid-column: 1 / span 5;
+    }
+
+    .speed .ledger {
+      grid-column: 7 / -1;
+    }
+  }
+}
+
+.share {
+  margin: 0;
+  display: grid;
+  gap: 2.75rem;
+}
+
+.share__row p {
+  margin: 0 0 1.125rem;
+  max-width: 34rem;
+  font-size: var(--t-lede);
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+
+.share__row .fig {
+  font-size: 1.12em;
+  line-height: 1;
+}
+
+/* Two dimension lines on one rail: the time before as a fine teal line with
+   end ticks, the time after as a heavier porcelain line from the same zero. */
+.share__rail {
+  position: relative;
+  display: block;
+  height: 0.875rem;
+  border-inline: 1px solid var(--line);
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+.share__rail i {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 1.5px);
+  width: calc(var(--after) * 100%);
+  height: 3px;
+  background: var(--porcelain);
+}
+
+.share__rail i::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -0.3125rem;
+  height: calc(0.625rem + 3px);
+  border-right: 1px solid var(--porcelain);
+}
+
+.share__axis {
+  position: relative;
+  height: 1.75rem;
+  margin-top: -2rem;
+  font: 500 0.875rem/1 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.share__axis span {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  top: -1px;
+  height: 1.25rem;
+  padding: 0.5rem 0 0 0.375rem;
+  border-left: 1px solid var(--fg-2);
+  white-space: nowrap;
+}
+
+.share__axis span:last-child {
+  padding: 0.5rem 0.375rem 0 0;
+  border-left: 0;
+  border-right: 1px solid var(--fg-2);
+  transform: translateX(-100%);
+}
+
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.75rem;
+  align-content: end;
+  font-size: var(--t-lede);
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+
+.ledger li {
+  max-width: 30rem;
+  text-wrap: pretty;
+}
+
+.ledger .fig {
+  font-size: 1.12em;
+  line-height: 1;
+}
+
+@media (min-width: 1000px) {
+  .speed__more {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    column-gap: clamp(4rem, 8vw, 9rem);
+    align-items: end;
+  }
+}
+
+@media (max-width: 640px) {
+  .race__plot {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+  }
+
+  .race__time {
+    font-size: 1.0625rem;
+    font-stretch: 100%;
+  }
+
+  .race__name {
+    font-size: 0.9375rem;
+  }
+
+  .race__foot {
+    padding-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Experience: the world carries the date rails; the role list is the */
+/* single accessible account, docked clear of the rings.                */
+
+.experience h2 {
+  font-size: clamp(2.75rem, 0.8rem + 5.9vw, 5.5rem);
+  margin-bottom: clamp(1.5rem, 5vh, 3.5rem);
+}
+
+/* Roles: the company is the engraving, set across the bench; the facts dock
+   under it on the right, where the eye lands after the name. */
+.roles {
+  list-style: none;
+  margin: clamp(2.5rem, 7vh, 5rem) 0 0;
+  padding: 0;
+}
+
+.roles li {
+  display: grid;
+  padding: clamp(2rem, 6vh, 4rem) 0;
+}
+
+.roles h3 {
+  margin-bottom: 1rem;
+  font-size: clamp(2.25rem, 0.8rem + 4.4vw, 5.25rem);
+  line-height: 0.9;
+  color: var(--fg-2);
+  transition: color var(--ui);
+}
+
+.roles li.is-on h3 {
+  color: var(--fg);
+}
+
+.roles__what {
+  margin: 0;
+  font-weight: 500;
+  font-size: 1.125rem;
+}
+
+.roles__when {
+  margin: 0 0 0.875rem;
+  font: 500 1rem/1.5 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.roles__when span {
+  margin-left: 1rem;
+  font-family: var(--font-body);
+}
+
+.roles__body {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+@media (min-width: 1000px) {
+  .experience h2,
+  .exp {
+    width: 45%;
+    margin-left: 55%;
+  }
+
+  .roles {
+    margin-top: 0;
+  }
+
+  .roles h3 {
+    font-size: clamp(2.5rem, 3.8vw, 4.25rem);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* About: one statement in large type, the working rules as one        */
+/* paragraph docked under its right half, the facts as a fine plate.   */
+
+.about {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+}
+
+.about > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.about__statement {
+  font-size: clamp(2.5rem, 0.9rem + 5vw, 6rem);
+  /* The spoken voice: the only light heading on the page. */
+  font-weight: 420;
+  font-stretch: 100%;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  max-width: 15ch;
+  margin: 0;
+}
+
+.about__lead {
+  margin: 2.5rem 0 0;
+  color: var(--fg);
+  font-size: var(--t-lede);
+  line-height: 1.45;
+  max-width: 30rem;
+}
+
+.about__rules {
+  margin: clamp(3rem, 9vh, 6rem) 0 0;
+  max-width: 38rem;
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.875rem);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.about__rules > span {
+  display: block;
+}
+
+.about__rules > span + span {
+  margin-top: 0.875rem;
+}
+
+.about__rules b {
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.about__grid {
+  margin-top: clamp(4rem, 12vh, 8rem);
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  gap: 1.5rem 2rem;
+}
+
+.facts dt {
+  font-weight: 500;
+  font-size: 0.9375rem;
+  margin-bottom: 0.25rem;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+@media (min-width: 700px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .about__lead {
+    grid-column: 1 / span 5;
+  }
+
+  .about__rules {
+    grid-column: 6 / -1;
+    grid-row: 2 / span 2;
+    align-self: start;
+    margin-top: 2.5rem;
+  }
+
+  .about__grid {
+    grid-column: 1 / -1;
+  }
+
+  .facts {
+    grid-template-columns: 2fr 3fr 3fr 2fr;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Contact and footer                                                  */
+
+.contact {
+  display: grid;
+  gap: 3rem;
+  padding-block: clamp(6rem, 20vh, 14rem) clamp(5rem, 14vh, 10rem);
+}
+
+@media (min-width: 1000px) {
+  .contact {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    column-gap: 4rem;
+    align-items: center;
+  }
+}
+
+.contact h2 {
+  font-size: clamp(2.75rem, 0.6rem + 5.4vw, 5rem);
+  line-height: 0.88;
+  max-width: 10.5ch;
+  margin-bottom: 2.25rem;
+}
+
+/* Two columns just past the breakpoint: the text column is narrower than "that only fails"
+   at the full size, and the heading broke into four lines. */
+@media (min-width: 1000px) and (max-width: 1179px) {
+  .contact h2 {
+    font-size: calc(0.8rem + 6.2vw);
+  }
+}
+
+.contact__lede {
+  color: var(--fg-2);
+  font-size: var(--t-lede);
+  max-width: 26rem;
+}
+
+.contact__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  margin-top: 2.5rem;
+}
+
+.contact .btn {
+  min-height: 3rem;
+  padding: 0 1.375rem;
+  font-size: 1rem;
+}
+
+.contact .btn--quiet {
+  padding: 0;
+}
+
+/* The 3D closing moment may render here; the section stands without it. */
+.closing-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 50vh;
+  min-width: 0;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding: 1.5rem var(--pad-x) 2rem;
+  font-size: 0.875rem;
+  color: var(--fg-2);
+}
+
+.foot a {
+  color: var(--fg-2);
+}
+
+.foot a:hover {
+  color: var(--fg);
+}
+
+@media (max-width: 34rem) {
+  /* A phone's masthead keeps the two bodies of work and the way to get in touch. */
+  .masthead nav a:is([href='#experience'], [href='#about']) {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+
+/* Calm version (src/dom.ts, "Motion"): chosen, or asked for by the system and not yet overridden. */
+:root:not([data-motion='full']) {
+  .prs.is-run rect,
+  .ruler.is-run .ruler__svg,
+  .panel.is-entering {
+    animation: none;
+  }
+
+  .step h3 {
+    transition: none;
+  }
+}
+
+/* Where these two headings share the screen with an object (two columns), their size comes
+   from the column: "Proof of Humanity," and "Experience" are single words or unbreakable
+   phrases, and at laptop widths the page's heading size ran them past the edge. */
+@media (min-width: 1100px) {
+  .registry h2 {
+    font-size: min(4rem, 4.4vw);
+  }
+}
+
+@media (min-width: 1000px) {
+  .experience h2 {
+    font-size: min(5.5rem, 6.1vw);
+  }
+}
+
+/* Below 960px the duplicate finder's field is held under the masthead while its steps pass;
+   a link focused in the closing note is scrolled clear of it (focus must not be hidden). */
+@media (max-width: 959px) {
+  .story__coda :is(a, button) {
+    scroll-margin-top: calc(var(--mast) + min(34svh, 26rem) + 5.5rem);
+  }
+}
+
+/* Short desktop windows: the closing station keeps less air above and below, so its question
+   can rest under the masthead with its lede and links at the end of the page. */
+@media (max-height: 48rem) and (min-width: 1000px) {
+  .contact {
+    padding-block: clamp(2.5rem, 9vh, 6rem) clamp(2rem, 6vh, 5rem);
+  }
+
+  .contact h2 {
+    font-size: clamp(2.5rem, 9.5vh, 5rem);
+    margin-bottom: 1.5rem;
+  }
+}
+
+/* A phone on its side: the field is sized by the height that is left, and the steps keep less
+   room each. */
+@media (min-width: 600px) and (max-height: 30rem) {
+  .field {
+    top: calc(var(--mast) + 0.5rem);
+  }
+
+  .field__frame,
+  .field__bar {
+    width: min(100%, calc(100svh - var(--mast) - 5rem));
+  }
+
+  .story .step {
+    min-height: 0;
+    padding-block: 1.25rem;
+  }
+
+  .story .step h3 {
+    font-size: 1.375rem;
+  }
+}

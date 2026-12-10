@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Madhur Mongia, software engineer</title>
+    <meta
+      name="description"
+      content="Madhur Mongia is a senior software engineer at PepsiCo building event-driven backends that hold up under retries, outages and real traffic. Previously Kleros and Samsung R&D."
+    />
+    <meta name="theme-color" content="#102B2C" />
+    <meta property="og:title" content="Madhur Mongia, software engineer" />
+    <meta property="og:description" content="Take the instrument apart, then take its downstream service down and watch the queue hold." />
+    <meta property="og:image" content="og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before first paint: the motion choice (src/dom.ts, "Motion") and the entry screen.
+      (function () {
+        var root = document.documentElement;
+        var choice = null;
+        var asked = new URLSearchParams(location.search).get('motion');
+        try {
+          if (asked === 'full' || asked === 'reduced') localStorage.setItem('motion', asked);
+          choice = localStorage.getItem('motion');
+        } catch (e) {
+          choice = asked;
+        }
+        var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        root.dataset.motion = choice === 'full' || choice === 'reduced' ? choice : calm ? 'ask' : 'full';
+        var back = null;
+        try {
+          back = sessionStorage.getItem('return-to');
+        } catch (e) {}
+        // Coming back from a motion change: no entry screen a second time.
+        if (back === null) root.classList.add('booting');
+        // If the scripts never arrive, the page must not stay behind the entry screen.
+        setTimeout(function () {
+          if (!root.classList.contains('entered')) root.classList.remove('booting');
+        }, 20000);
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <!-- The entry screen (src/entry.ts): the page's real boot sequence. -->
+    <div class="boot" data-boot>
+      <canvas class="boot__field" data-boot-field aria-hidden="true"></canvas>
+      <div class="boot__frame">
+        <p class="boot__sys"><b>madhur@prod</b>:~$ boot</p>
+        <p class="boot__name" aria-hidden="true"><span data-t="Madhur">Madhur</span> <span data-t="Mongia">Mongia</span></p>
+        <div class="boot__meter" role="progressbar" aria-label="Loading the site" aria-valuemin="0" aria-valuemax="100">
+          <p class="boot__figure"><span data-boot-pct>000</span><small>%</small></p>
+          <div class="boot__bar" data-boot-bar aria-hidden="true"></div>
+        </div>
+        <ol class="boot__log" data-boot-log aria-hidden="true"></ol>
+        <dl class="boot__facts" data-boot-facts aria-hidden="true"></dl>
+        <div class="boot__choice" data-boot-choice role="group" aria-labelledby="boot-choice" hidden>
+          <p id="boot-choice">Your system asks for reduced motion. With full motion the camera flies through a 3D hall as you scroll; with reduced motion the camera stays put at each stop, and the hall carries on quietly around it. You can change it later in the footer.</p>
+          <button class="btn btn--solid" type="button" data-motion-choose="full">Full motion</button>
+          <button class="btn btn--solid" type="button" data-motion-choose="reduced">Reduced motion</button>
+        </div>
+      </div>
+    </div>
+    <canvas class="world" data-world aria-hidden="true"></canvas>
+
+    <header class="masthead">
+      <a class="mark" href="#top">Madhur Mongia</a>
+      <nav aria-label="Sections">
+        <a href="#work">PepsiCo</a>
+        <a href="#poh">Kleros</a>
+        <a href="#experience">Experience</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+        <button class="masthead__motion" type="button" data-motion-switch="short"></button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- The console and the instrument live in the world (the fixed canvas behind the page); the callouts follow the instrument. -->
+      <div class="track" id="top" data-track>
+        <ul class="callouts" data-callouts aria-hidden="true">
+          <li data-callout="store"><b>Observe</b><span>Logs and runbooks</span></li>
+          <li data-callout="worker"><b>Dispatch</b><span>Workers and breakers</span></li>
+          <li data-callout="queue"><b>Persist</b><span>PostgreSQL outbox</span></li>
+          <li data-callout="ingress"><b>Ingest</b><span>Shopify webhooks</span></li>
+          <li data-callout="base"><b>Platform</b><span>Kafka on AWS</span></li>
+        </ul>
+
+        <div class="flow">
+          <section class="hero" aria-labelledby="hero-title" data-hero data-station="hero">
+            <h1 id="hero-title" class="hero__name"><span data-t="Madhur">Madhur</span> <span data-t="Mongia">Mongia</span></h1>
+            <button class="hero__slot" type="button" data-slot="hero" data-shell-open aria-label="Open the shell on the console"></button>
+            <img class="hero__poster" data-poster="hero" data-src="models/poster-terminal.webp" alt="A machined operator console: a wide display in a petrol housing, tilted back above a keyboard deck with porcelain keys." width="1200" height="1000" decoding="async" />
+            <div class="hero__body">
+              <p class="hero__role">Senior software engineer</p>
+              <p class="hero__intro">
+                I build event-driven backends, data pipelines and smart contracts, and I care most about
+                how they behave under retries, outages and real traffic. Now at PepsiCo; previously
+                Kleros and Samsung&nbsp;R&amp;D.
+              </p>
+              <p class="hero__links">
+                <a class="btn btn--solid" href="#work">See the work</a>
+                <a class="btn btn--quiet" href="https://www.linkedin.com/in/madhurmongia/">LinkedIn</a>
+                <a class="btn btn--quiet" href="https://github.com/madhurMongia">GitHub</a>
+                <span class="hero__cue" aria-hidden="true"><span>Scroll to fly through the system</span><i></i></span>
+              </p>
+            </div>
+          </section>
+
+          <!-- Scroll room for the flight through the gate; the world fills it. -->
+          <div class="gate" data-gate aria-hidden="true"></div>
+
+          <section class="chapter chapter--layers" id="work" aria-labelledby="layers-title" data-chapter="explode" data-station="pipeline">
+            <h2 id="layers-title">The loyalty pipeline at PepsiCo</h2>
+            <p>
+              I own the service that connects Shopify stores to PepsiCo's direct-to-consumer loyalty
+              platform: profiles, points, tiers and rewards. It's live across SodaStream US, UK and Germany. Taken apart,
+              it's five layers.
+            </p>
+            <img class="chapter__poster" data-chapter-poster="side" data-src="models/poster-exploded.webp" alt="" width="1600" height="2000" decoding="async" />
+            <dl class="layers" data-layers>
+              <div data-layer="ingress">
+                <dt>Ingest</dt>
+                <dd>
+                  Shopify webhooks land in a durable outbox instead of waiting on loyalty calls. Response
+                  time went from 2.3&nbsp;s median and 5.1&nbsp;s p95, past Shopify's five-second timeout,
+                  to 2&nbsp;ms median and 36–41&nbsp;ms p95 in live NA and EU production.
+                </dd>
+              </div>
+              <div data-layer="queue">
+                <dt>Persist</dt>
+                <dd>
+                  A PostgreSQL outbox with fenced claims. Model checking the design in TLA+ found a
+                  refund-ordering race in it.
+                </dd>
+              </div>
+              <div data-layer="worker">
+                <dt>Dispatch</dt>
+                <dd>
+                  Per-topic sliding-window workers with retries and circuit breakers, and Kafka consumers
+                  that project tier, spend and status back into Shopify. Superseding stale updates retired
+                  72% of deliveries at 100 requests a second without an upstream call.
+                </dd>
+              </div>
+              <div data-layer="store">
+                <dt>Observe</dt>
+                <dd>
+                  Structured logging across 113 files, verified in 68 live scenarios, and an on-call
+                  runbook. I also root-caused a production incident rejecting about 20% of order
+                  webhooks, 2,170 in a day, to two schema rules.
+                </dd>
+              </div>
+              <div data-layer="base">
+                <dt>Platform</dt>
+                <dd>Java 21 and Spring Boot, TypeScript and NestJS, Kafka on MSK, PostgreSQL, Couchbase and Redis on AWS ECS, with OpenTelemetry.</dd>
+              </div>
+            </dl>
+          </section>
+
+          <!-- Room for the flight to the next station: nothing to read, the world has the screen. -->
+          <div class="flight" data-flight="pipeline" aria-hidden="true"></div>
+
+          <section class="chapter chapter--recovery" aria-labelledby="recovery-title" data-chapter="recovery" data-station="recovery">
+            <h2 id="recovery-title">Take the downstream service down</h2>
+            <p>
+              Cut the service and the circuit breaker opens. Events wait in the outbox instead of being
+              lost, and one probe per window checks for recovery. Restore it and watch the backlog drain.
+            </p>
+
+            <div class="console" data-console>
+              <div class="console__controls">
+                <button class="btn btn--solid console__cut" type="button" data-sim-toggle>
+                  <svg class="console__switch" viewBox="0 0 24 14" aria-hidden="true" focusable="false">
+                    <circle cx="4" cy="10" r="2.25" />
+                    <circle cx="20" cy="10" r="2.25" />
+                    <line x1="4" y1="10" x2="18.5" y2="10" />
+                  </svg>
+                  <span data-sim-toggle-label>Cut the service</span>
+                </button>
+                <button class="btn btn--quiet console__reset" type="button" data-sim-reset>Reset</button>
+                <label class="rate">
+                  <span>Traffic</span>
+                  <input type="range" min="3" max="14" step="1" value="8" data-sim-rate />
+                  <output data-sim-rate-out>8 events/s</output>
+                </label>
+              </div>
+
+              <div class="console__plate">
+                <div class="schematic" data-schematic>
+                  <canvas class="schematic__canvas" data-schematic-canvas aria-hidden="true"></canvas>
+                  <p class="station station--well" data-node="outbox"><span class="station__name">Outbox</span> <span class="station__state" data-station-state="outbox">empty</span></p>
+                  <div class="schematic__stations">
+                    <p class="station" data-node="source"><span class="station__name">Webhooks</span> <span class="station__state fig" data-station-state="source">8/s</span></p>
+                    <p class="station" data-node="breaker"><span class="station__name">Breaker</span> <span class="station__state" data-station-state="breaker">closed</span> <span class="station__sub" data-station-sub="breaker"></span></p>
+                    <p class="station" data-node="service"><span class="station__name">Loyalty</span> <span class="station__state" data-station-state="service">up</span></p>
+                  </div>
+                </div>
+              </div>
+
+              <dl class="tally" aria-label="Every accepted event, accounted for">
+                <div><dt>Accepted</dt><dd data-m="received">0</dd></div>
+                <div><dt>Delivered</dt><dd data-m="processed">0</dd></div>
+                <div><dt>In outbox</dt><dd data-m="queued">0</dd></div>
+                <div><dt>In flight</dt><dd data-m="inflight">0</dd></div>
+                <div><dt>Lost</dt><dd data-m="dropped">0</dd></div>
+              </dl>
+
+              <dl class="gauges">
+                <div><dt>Delivering</dt><dd data-m="rate">0/s</dd></div>
+                <div><dt>p95 latency</dt><dd data-m="p95">–</dd></div>
+                <div><dt>Retried</dt><dd data-m="retried">0</dd></div>
+              </dl>
+
+              <ol class="trace" data-trace aria-label="Event log"></ol>
+
+              <p class="console__status" role="status" data-sim-status></p>
+
+              <p class="console__note">
+                This runs in your browser with synthetic events. In a load and chaos test of the real
+                service, a 40-second upstream outage was held to one probe per window, and the backlog
+                drained 12.5 seconds after recovery.
+              </p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Room for the flight to the next station: nothing to read, the world has the screen. -->
+      <div class="flight" data-flight="recovery" aria-hidden="true"></div>
+
+      <section class="registry" id="poh" aria-labelledby="registry-title" data-registry data-station="registry">
+        <div class="registry__text">
+          <h2 id="registry-title"><span class="nowrap">Proof of Humanity,</span> on two chains</h2>
+          <p class="registry__intro">
+            A sybil-resistant registry of real people on Ethereum and Gnosis Chain. At Kleros I was the
+            primary engineer on v2 from June 2024 to August 2026: I owned the web app and built the
+            contracts, subgraphs, backend services and bots. Pick a layer.
+          </p>
+
+          <div class="seg" role="tablist" aria-label="Registry layers" data-seg>
+            <span class="seg__ind" data-seg-ind aria-hidden="true"></span>
+            <button type="button" role="tab" id="tab-app" aria-controls="panel-app" aria-selected="true" data-part="app">App</button>
+            <button type="button" role="tab" id="tab-indexing" aria-controls="panel-indexing" aria-selected="false" tabindex="-1" data-part="indexing">Indexing</button>
+            <button type="button" role="tab" id="tab-contracts" aria-controls="panel-contracts" aria-selected="false" tabindex="-1" data-part="contracts">Contracts</button>
+            <button type="button" role="tab" id="tab-bots" aria-controls="panel-bots" aria-selected="false" tabindex="-1" data-part="bots">Bots</button>
+          </div>
+
+          <div class="seg__panels">
+            <div class="panel" role="tabpanel" id="panel-app" aria-labelledby="tab-app" tabindex="0" data-panel="app">
+              <p class="panel__lead">I authored <strong>240 of the 247</strong> web-app pull requests merged since December&nbsp;2024.</p>
+              <figure class="prs" data-replay>
+                <div class="prs__grid" data-prs role="img" aria-label="247 squares, one per merged pull request; 240 filled for mine, 7 open for others."></div>
+                <figcaption aria-hidden="true">7 by others</figcaption>
+              </figure>
+              <ul class="panel__list">
+                <li>Profile pages stream through four Suspense boundaries.</li>
+                <li>Registration videos are identified by magic bytes and stripped of metadata in the browser, with FFmpeg compiled to WASM. Oversize files are re-encoded at 70% of the source bitrate before upload.</li>
+                <li>IPFS pins are cached per input, so an unchanged re-submission skips the upload.</li>
+              </ul>
+            </div>
+
+            <div class="panel" role="tabpanel" id="panel-indexing" aria-labelledby="tab-indexing" tabindex="0" data-panel="indexing" hidden>
+              <p class="panel__lead">Every subgraph commit since December&nbsp;2024 is mine. In the app, queries fail independently by chain across <strong>10 data loaders</strong>, with public RPC fallbacks, so one bad subgraph can't take down both chains' views.</p>
+              <div class="panel__try">
+                <button class="btn latch" type="button" data-fail>Take the Gnosis subgraph down</button>
+                <p class="panel__status" aria-live="polite" data-fail-status>Both chains are served by their own subgraphs.</p>
+              </div>
+              <ul class="panel__list">
+                <li>I also built, alone, a Next.js analytics app over both chains' subgraphs: registry state, airdrop claims and Seer credit usage for any UTC date range.</li>
+              </ul>
+            </div>
+
+            <div class="panel" role="tabpanel" id="panel-contracts" aria-labelledby="tab-contracts" tabindex="0" data-panel="contracts" hidden>
+              <p class="panel__lead">A Solidity airdrop distributor, its subgraph and its claim UI. Since January 2026 it has paid <strong>4.9&nbsp;million stPNK</strong> across more than 4,100 claims to verified humans, as of November 2026.</p>
+              <ul class="panel__list">
+                <li>On the board, illustrative identities are submitted, vouched for and sit out a challenge window. Some are challenged and rejected. The rest register, then cross the bridge to the other chain.</li>
+                <li>Submit your own with the buttons under the board.</li>
+              </ul>
+            </div>
+
+            <div class="panel" role="tabpanel" id="panel-bots" aria-labelledby="tab-bots" tabindex="0" data-panel="bots" hidden>
+              <p class="panel__lead">A keeper for four protocol actions on two chains. I rebuilt it from <strong>one transaction per action every 12&nbsp;hours</strong> to <strong>batches of up to 40 calls every five minutes</strong>.</p>
+              <figure class="ruler" data-keeper data-replay>
+                <div class="ruler__row"><span class="ruler__name">Before</span><span class="ruler__track" data-ruler="before"></span></div>
+                <div class="ruler__row"><span class="ruler__name">After</span><span class="ruler__track" data-ruler="after"></span></div>
+                <div class="ruler__axis" aria-hidden="true"><span style="--at: 0">0 h</span><span style="--at: 0.25">6</span><span style="--at: 0.5">12</span><span style="--at: 0.75">18</span><span style="--at: 1">24 h</span></div>
+                <figcaption class="sr-only">One day, to scale. Before: a square per transaction, four actions every 12 hours. After: a line per batch, every five minutes.</figcaption>
+              </figure>
+              <ul class="panel__list">
+                <li>The keeper also syncs state from Ethereum to Gnosis through Multicall3.</li>
+                <li>For the referral program: an hourly on-chain payout bot with in-flight transaction recovery, behind a GraphQL API of 16 operations across user, administrator and service roles that rejects duplicate and self-referrals.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <figure class="sys">
+          <div
+            class="sys__board"
+            data-board
+            role="img"
+            aria-label="Diagram: a web app writes to a registry on each chain and reads both through 10 data loaders and two subgraphs, with a public RPC as fallback. The registries are joined by a bridge, and a keeper calls into both."
+          >
+            <svg class="sys__wires" data-wires aria-hidden="true"></svg>
+
+            <div class="sys__node sys__app" data-n="app" data-band="app">
+              <span class="sys__name">Web app</span>
+              <span class="sys__status">
+                <span data-status="0">Ethereum</span>
+                <span data-status="1">Gnosis<b class="sys__via">&nbsp;via RPC</b></span>
+              </span>
+            </div>
+
+            <div class="sys__loaders" data-band="indexing">
+              <span class="sys__small">10 data loaders</span>
+              <span class="sys__lrow">
+                <span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span><span class="loader" data-loader></span>
+              </span>
+            </div>
+
+            <div class="sys__node sys__sub sys__sub--eth" data-n="sub0" data-band="indexing">
+              <span class="sys__name">Subgraph</span><span class="sys__small">Ethereum</span>
+            </div>
+            <div class="sys__rpc" data-n="rpc" data-band="indexing"><span>Public RPC</span></div>
+            <div class="sys__node sys__sub sys__sub--gno" data-n="sub1" data-band="indexing">
+              <span class="sys__name">Subgraph</span><span class="sys__small sys__chain">Gnosis</span><span class="sys__small sys__down">Unreachable</span>
+            </div>
+
+            <div class="sys__node sys__reg sys__reg--eth" data-n="reg0" data-band="contracts">
+              <span class="sys__head"><span class="sys__name">Registry</span><span class="sys__small">Ethereum</span></span>
+              <span class="lane" data-lane></span><span class="lane" data-lane></span><span class="lane" data-lane></span><span class="lane lane--reg" data-lane></span>
+              <span class="lane lane--bridge"></span>
+            </div>
+            <div class="sys__spine" data-band="contracts" aria-hidden="true">
+              <span class="sys__spine-head"></span>
+              <span>Submitted</span><span>Vouched</span><span>Challenge</span><span>Registered</span>
+              <span class="sys__bridge" data-n="bridge">Bridge</span>
+            </div>
+            <div class="sys__node sys__reg sys__reg--gno" data-n="reg1" data-band="contracts">
+              <span class="sys__head"><span class="sys__name">Registry</span><span class="sys__small">Gnosis</span></span>
+              <span class="lane" data-lane></span><span class="lane" data-lane></span><span class="lane" data-lane></span><span class="lane lane--reg" data-lane></span>
+              <span class="lane lane--bridge"></span>
+            </div>
+
+            <div class="sys__node sys__keeper" data-n="keeper" data-band="bots">
+              <span class="sys__name">Keeper</span><span class="sys__small">Four actions, both chains</span>
+            </div>
+
+            <svg class="sys__tokens" data-tokens aria-hidden="true"></svg>
+          </div>
+
+          <div class="sys__foot">
+            <div class="sys__controls">
+              <button class="btn btn--quiet" type="button" data-submit="eth">Submit on Ethereum</button>
+              <button class="btn btn--quiet sys__pause" type="button" data-sys-pause>Pause</button>
+              <button class="btn btn--quiet" type="button" data-submit="gno">Submit on Gnosis</button>
+            </div>
+            <figcaption class="sys__cap">Illustrative identities, simulated in your browser: not real records, not real timings.</figcaption>
+          </div>
+        </figure>
+      </section>
+
+      <!-- Room for the flight to the next station: nothing to read, the world has the screen. -->
+      <div class="flight" data-flight="registry" aria-hidden="true"></div>
+
+      <section class="story" id="duplicates" aria-labelledby="story-title" data-story data-station="duplicates">
+        <div class="story__body">
+          <figure class="field" data-field>
+            <div class="field__frame">
+              <canvas class="field__canvas" data-field-canvas aria-hidden="true"></canvas>
+            </div>
+            <div class="field__bar">
+              <button class="btn btn--quiet" type="button" data-field-query>Search from a new point</button>
+              <p class="field__out" data-field-out aria-live="polite"></p>
+            </div>
+          </figure>
+
+          <div class="story__text">
+          <h2 id="story-title">Finding the same face twice</h2>
+          <p class="story__lede">
+            For Proof of Humanity I built a duplicate finder. It checks a photo or an existing profile
+            against every face ever submitted to the registry. Each dot is one face in its index, at a
+            made-up position; no face data is shown.
+          </p>
+
+          <ol class="steps">
+            <li class="step" data-step="past">
+              <h3>Old requests count</h3>
+              <p>A face can come back through an expired or rejected request, so checking today's registry isn't enough. The search covers every face ever submitted, expired and rejected ones included.</p>
+            </li>
+            <li class="step" data-step="index">
+              <h3>An index, built<br />on a schedule</h3>
+              <p>A scheduled indexer keeps the face index built ahead of any check. At the time, it held 5,740 faces.</p>
+            </li>
+            <li class="step" data-step="rank">
+              <h3>Closest first</h3>
+              <p>A serverless endpoint takes the photo or profile and ranks the matches, nearest first. Here the nearest is an expired request: the same person, back again.</p>
+            </li>
+            <li class="step" data-step="try">
+              <h3>Run a search</h3>
+              <p>Click or tap anywhere in the field to search from that point. The ring grows until it holds the five nearest dots.</p>
+            </li>
+          </ol>
+
+          <div class="story__coda">
+            <p>
+              On the same problem from another side, I led a wallet-analysis sybil investigation in Python and
+              Django that flagged 925 wallets for a ban list.
+            </p>
+            <p><a class="btn btn--quiet" href="https://github.com/madhurMongia/poh-duplicate-finder">The duplicate finder's source on GitHub</a></p>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Room for the flight to the next station: nothing to read, the world has the screen. -->
+      <div class="flight" data-flight="duplicates" aria-hidden="true"></div>
+
+      <section class="speed" aria-labelledby="speed-title" data-speed data-station="speed">
+        <h2 id="speed-title">Twenty minutes, then seven seconds</h2>
+        <p class="speed__lede">At Ringover, moving up to 1,000 CRM records took over twenty minutes. I got it down to seven seconds.</p>
+
+        <figure class="race" data-race>
+          <div class="race__plot">
+            <div class="race__axis" data-race-axis aria-hidden="true"></div>
+            <div class="race__lane race__lane--before">
+              <span class="race__name">Before</span>
+              <span class="race__track"><i class="race__bar" data-bar="before"></i><i class="race__over" data-over></i></span>
+              <output class="race__time" data-time="before">over 20 min</output>
+            </div>
+            <div class="race__lane race__lane--after">
+              <span class="race__name">After</span>
+              <span class="race__track"><i class="race__bar" data-bar="after"></i></span>
+              <output class="race__time" data-time="after">7 s</output>
+            </div>
+            <span class="race__headwrap" aria-hidden="true"><i class="race__head" data-head></i></span>
+          </div>
+          <div class="race__foot">
+            <figcaption>Drawn to scale and replayed at 500 times real time. No benchmark method was recorded.</figcaption>
+            <button class="btn btn--quiet" type="button" data-race-replay>Replay at 500×</button>
+          </div>
+        </figure>
+
+        <div class="speed__more">
+          <figure class="share">
+            <div class="share__row" style="--after: 0.33">
+              <p>Also at Ringover, I rebuilt our calls to external APIs to run in parallel, driven by events, and response time fell by <span class="fig">67%</span>.</p>
+              <span class="share__rail" aria-hidden="true"><i></i></span>
+            </div>
+            <div class="share__row" style="--after: 0.75">
+              <p>At Samsung, I optimized the event-processing pipelines and cut event-processing time by <span class="fig">25%</span>.</p>
+              <span class="share__rail" aria-hidden="true"><i></i></span>
+            </div>
+            <div class="share__axis" aria-hidden="true"><span style="--at: 0">0</span><span style="--at: 0.5">50%</span><span style="--at: 1">the time before</span></div>
+            <figcaption class="sr-only">Each rail is the time before the change; the solid part is the time after, to scale.</figcaption>
+          </figure>
+
+          <ul class="ledger">
+            <li>At Ringover, reworking how the frontend renders avatars took <span class="fig">12&nbsp;MB</span> off the total bundle size.</li>
+            <li>I also designed Samsung's Elasticsearch storage management, which moves indices of up to <span class="fig">15&nbsp;TB</span> between hot and cold storage.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Room for the flight to the next station: nothing to read, the world has the screen. -->
+      <div class="flight" data-flight="speed" aria-hidden="true"></div>
+
+      <section class="experience" id="experience" aria-labelledby="experience-title" data-experience data-station="experience">
+        <h2 id="experience-title">Experience</h2>
+        <div class="exp">
+          <ol class="roles" data-roles>
+            <li data-role="pepsico" data-anchor="pepsico">
+              <h3>PepsiCo</h3>
+              <p class="roles__what">Senior Software Engineer</p>
+              <p class="roles__when"><time datetime="2026-08">Aug 2026</time> – now<span>Remote</span></p>
+              <p class="roles__body">The direct-to-consumer <a href="#work">loyalty platform</a>: Java and Node.js microservices on AWS, talking over Kafka. I own the service connecting Shopify stores to it, live across SodaStream US, UK and Germany, and ship changes across the Spring Boot profile and segmentation services.</p>
+            </li>
+            <li data-role="kleros" data-anchor="kleros">
+              <h3>Kleros</h3>
+              <p class="roles__what">Senior Full Stack Engineer</p>
+              <p class="roles__when"><time datetime="2024-06">Jun 2024</time> – <time datetime="2026-08">Aug 2026</time><span>Remote, Paris</span></p>
+              <p class="roles__body">Primary engineer on <a href="#poh">Proof of Humanity v2</a>. I owned the web app and built the contracts, subgraphs, backend services and protocol bots, plus a referral program, an analytics app and the <a href="#duplicates">duplicate finder</a>.</p>
+            </li>
+            <li data-role="samsung" data-anchor="samsung">
+              <h3>Samsung R&amp;D Institute India</h3>
+              <p class="roles__what">Software Engineer</p>
+              <p class="roles__when"><time datetime="2024-01">Jan 2024</time> – <time datetime="2024-06">Jun 2024</time><span>Noida, on-site</span></p>
+              <p class="roles__body">Event-processing pipelines, STIX/TAXII server authentication, hot and cold Elasticsearch storage for indices up to 15&nbsp;TB, SQS&nbsp;worker fleets and MongoDB-based locking. Earned the Samsung Software Competency Professional designation.</p>
+            </li>
+            <li data-role="ringover" data-anchor="ringover">
+              <h3>Ringover</h3>
+              <p class="roles__what">Backend Engineer</p>
+              <p class="roles__when"><time datetime="2022-06">Jun 2022</time> – <time datetime="2023-12">Dec 2023</time><span>Remote, France</span></p>
+              <p class="roles__body">HubSpot and Google Sheets CRM integrations for <a href="https://www.ringover.com/cadence/integrations">Cadence</a>, and a reminder system pairing AWS email services with WebSockets for real-time notifications.</p>
+            </li>
+            <li data-role="stackpro" data-anchor="stackpro">
+              <h3>StackPro</h3>
+              <p class="roles__what">Software Development Intern</p>
+              <p class="roles__when"><time datetime="2022-02">Feb</time> – <time datetime="2022-08">Aug 2022</time><span>Remote</span></p>
+              <p class="roles__body">Angular simplified with RxJS observables, scrapers written without a third-party framework, Celery cron jobs restructured to cut redundancy, and interviewing candidates.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Room for the flight to the next station: nothing to read, the world has the screen. -->
+      <div class="flight" data-flight="experience" aria-hidden="true"></div>
+
+      <section class="about" id="about" aria-labelledby="about-title" data-station="about">
+        <h2 id="about-title" class="about__statement">I judge a system by how it behaves under retries, outages and real&nbsp;traffic.</h2>
+        <p class="about__lead">
+          I build them end to end: event-driven backends, data pipelines, smart contracts and the web apps
+          on top of them.
+        </p>
+        <p class="about__rules">
+          <span><b>I&nbsp;measure</b> with benchmarks, load tests, chaos tests and model checking, then production data.</span>
+          <span><b>I&nbsp;design for failure</b> with outboxes, idempotent handlers, circuit breakers and <span class="nowrap">crash-safe</span> jobs.</span>
+          <span><b>I&nbsp;own production</b> through structured logging, runbooks and <span class="nowrap">root-cause</span> analysis.</span>
+        </p>
+        <div class="about__grid">
+          <dl class="facts">
+            <div><dt>Languages</dt><dd>Java, TypeScript, Python, Solidity, SQL, JavaScript</dd></div>
+            <div><dt>Systems</dt><dd>Kafka, PostgreSQL, Couchbase, Redis, AWS ECS and MSK, GraphQL, The Graph, Ethereum, Gnosis Chain</dd></div>
+            <div><dt>Education</dt><dd>J.C. Bose University of Science and Technology, YMCA</dd></div>
+            <div><dt>Based in</dt><dd>Gurgaon, India</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Room for the flight to the next station: nothing to read, the world has the screen. -->
+      <div class="flight" data-flight="about" aria-hidden="true"></div>
+
+      <section class="contact" id="contact" aria-labelledby="contact-title" data-station="contact">
+        <div class="contact__text">
+          <h2 id="contact-title">Got a system that only fails at <span class="contact__hour">3&nbsp;a.m.?</span></h2>
+          <p class="contact__lede">Tell me about it. LinkedIn is the quickest way to reach me, and my public code is on GitHub.</p>
+          <p class="contact__links">
+            <a class="btn btn--solid" href="https://www.linkedin.com/in/madhurmongia/">Message me on LinkedIn</a>
+            <a class="btn btn--quiet" href="https://github.com/madhurMongia">GitHub</a>
+          </p>
+        </div>
+        <!-- Room for the on-call clock, which stands in the world behind the page. -->
+        <div class="closing-stage" data-closing aria-hidden="true"></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>© 2026 Madhur Mongia</span>
+      <span>Models built in Blender, rendered live with three.js. Set in Hubot Sans and IBM&nbsp;Plex.</span>
+      <button class="btn btn--quiet foot__motion" type="button" data-motion-switch></button>
+      <a href="#top">Back to top</a>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

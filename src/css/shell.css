@@ -1,0 +1,791 @@
+/* The shell (src/shell.ts): a status line, the boot log and a working command line. The boot
+   log and the open shell are a sheet of smoked petrol glass at the bottom left; at rest the
+   status line is in the masthead on wide screens, on that sheet below 960px. Mono throughout, because it is a real
+   command line. Brass means live: the caret, the active completion, live values and the top
+   edge of the sheet while it has the keyboard. Nothing here exists without JavaScript. */
+
+/* Dim text: 5.9:1 on the opaque touch sheet, and still 4.7:1 when something pale passes under
+   the glass. Shared with the line in the masthead, which lives outside the sheet. */
+.sh,
+.sh__mast {
+  --sh-dim: color-mix(in oklab, var(--silver) 76%, var(--bench));
+}
+
+.sh {
+  --sh-x: clamp(0.75rem, 1.4vw, 1.25rem);
+  --sh-y: 1rem;
+  --sh-lift: 0px;
+  --sh-kb: 0px;
+  --sh-pad: 0.875rem;
+  --sh-row: 2rem;
+  --sh-max: 55vh;
+  --sh-sheet: color-mix(in oklab, var(--bench) 90%, transparent);
+
+  position: fixed;
+  left: var(--sh-x);
+  bottom: calc(var(--sh-y) + max(var(--sh-lift), var(--sh-kb)) + env(safe-area-inset-bottom, 0px));
+  z-index: 30; /* over the masthead and the rail, under the skip link */
+  /* 34rem at most, and always clear of the station rail on the right edge. */
+  width: min(34rem, 100vw - var(--sh-x) - 4rem);
+  font: 400 0.8125rem/1.55 var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: 'zero' 0;
+  letter-spacing: 0;
+  color: var(--silver);
+  pointer-events: none;
+}
+
+.sh > * {
+  pointer-events: auto;
+}
+
+.sh button,
+.sh input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sh :focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* --------------------------------------------------------------- sheet */
+
+.sh__dock,
+.sh__panel {
+  background: var(--sh-sheet);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  border-radius: 3px;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sh {
+    --sh-sheet: color-mix(in oklab, var(--bench) 96%, var(--teal));
+  }
+}
+
+/* --------------------------------------------------------------- status line */
+
+.sh__dock {
+  display: inline-grid;
+  max-width: 100%;
+  /* An engraved edge at rest; it turns brass when the line is about to be used. */
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--teal) 80%, transparent);
+  transition: box-shadow 160ms var(--ease-out);
+}
+
+.sh__dock:has(.sh__status:is(:hover, :focus-visible)) {
+  box-shadow: inset 0 1px 0 var(--brass);
+}
+
+.sh[data-open] .sh__dock {
+  visibility: hidden;
+}
+
+.sh__status {
+  display: flex;
+  align-items: center;
+  height: var(--sh-row);
+  padding: 0 var(--sh-pad);
+  white-space: nowrap;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sh .sh__status:focus-visible {
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.sh__who,
+.sh__tip,
+.sh__fps {
+  color: var(--sh-dim);
+}
+
+.sh__dollar {
+  color: var(--porcelain);
+}
+
+.sh__cwd-short,
+.sh__mini {
+  display: none;
+}
+
+/* An idle terminal's cursor: a hollow block. It fills while the line is hovered. */
+.sh__cursor {
+  width: 1ch;
+  height: 1.15em;
+  margin-left: 1ch;
+  box-shadow: inset 0 0 0 1px var(--brass);
+  transition: background-color 160ms var(--ease-out);
+}
+
+:is(.sh__status, .sh__mast):hover .sh__cursor {
+  background: var(--brass);
+}
+
+.sh__tip,
+.sh__now {
+  margin-left: 3ch;
+}
+
+.sh__tip[hidden],
+.sh__now[hidden] {
+  display: none;
+}
+
+/* The newest boot step, on the line itself, when there is no room for rows above it. */
+.sh__now {
+  display: flex;
+  gap: 2ch;
+  min-width: 0;
+}
+
+/* Fixed columns, so the line does not change width with every step. */
+.sh__now .sh__boot-label {
+  min-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sh__now .sh__boot-detail {
+  min-width: 7ch;
+}
+
+.sh__now .sh__boot-state {
+  min-width: 4ch;
+}
+
+.sh__slash {
+  font: inherit;
+  color: var(--porcelain);
+}
+
+.sh__fps {
+  margin-left: 3ch;
+  min-width: 6ch;
+  text-align: right;
+}
+
+.sh__fps[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------- masthead line */
+
+/* On wide screens the resting line lives in the masthead, between the name and the navigation:
+   the prompt and the `/` hint in the same type and colours, with no sheet behind it (the
+   masthead has its own falloff). Below 960px it does not exist, and the line at the bottom
+   (a prompt key on phones) stands in. */
+.sh__mast {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .sh__mast {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    height: 2rem;
+    /* Beside the name; whatever room is left goes between the line and the navigation. */
+    margin: 0 auto 0 clamp(0.5rem, 2vw, 2rem);
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: hidden;
+    font: 400 0.8125rem/1.55 var(--font-mono);
+    font-variant-ligatures: none;
+    font-feature-settings: 'zero' 0;
+    letter-spacing: 0;
+    color: var(--silver);
+    white-space: nowrap;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    /* Focus must not scroll the page: the masthead is stuck to the top, inside the root's
+       scroll padding, and the browser would try to bring the line out from under it. */
+    scroll-margin-top: calc(-1 * (var(--mast) + 1rem));
+  }
+
+  .sh__mast > * {
+    flex: none;
+  }
+
+  /* Short of room (src/shell.ts measures): first the path keeps only its last directory,
+     behind an ellipsis, then the host goes, then the hint keeps only its key. */
+  .sh__mast.is-tight .sh__cwd {
+    display: none;
+  }
+
+  .sh__mast.is-tight .sh__cwd-short {
+    display: inline;
+  }
+
+  .sh__mast.is-tighter .sh__who {
+    display: none;
+  }
+
+  /* With no room for its words the hint goes altogether: a lone slash reads as a glitch. */
+  .sh__mast.is-tightest .sh__tip {
+    display: none;
+  }
+
+  .sh__mast.is-tightest .sh__tip-word {
+    display: none;
+  }
+
+  .sh__mast .sh__now :is(.sh__boot-label, .sh__boot-detail, .sh__boot-state) {
+    min-width: 0;
+  }
+
+  /* Nothing of the shell rests at the bottom of the screen: the dock is the boot log while
+     the page loads, and nothing once it has folded. */
+  .sh[data-mast] .sh__status {
+    display: none;
+  }
+
+  .sh[data-mast] .sh__boot-rows::after {
+    content: '';
+    grid-column: 1 / -1;
+    height: 0.625rem;
+  }
+}
+
+/* --------------------------------------------------------------- boot log */
+
+/* The page's one loading display: each real step is a row, newest at the bottom. When the
+   world is up the rows fold down into the status line (a 1fr to 0fr row, so no measuring). */
+.sh__boot {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 200ms var(--ease-out);
+}
+
+.sh__boot[hidden] {
+  display: none;
+}
+
+.sh__boot[data-folded] {
+  grid-template-rows: 0fr;
+}
+
+.sh__boot-rows {
+  display: grid;
+  grid-template-columns: minmax(22ch, max-content) minmax(6ch, max-content) 4ch;
+  column-gap: 2ch;
+  justify-content: start;
+  align-content: end;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0 var(--sh-pad);
+  list-style: none;
+}
+
+.sh__boot-rows::before {
+  content: '';
+  grid-column: 1 / -1;
+  height: 0.625rem;
+}
+
+.sh__boot-row {
+  display: contents;
+}
+
+.sh__boot-row[hidden] {
+  display: none;
+}
+
+.sh__boot-row > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sh__boot-label {
+  color: var(--silver);
+}
+
+.sh__boot-row[data-status='start'] .sh__boot-label,
+.sh__now[data-status='start'] .sh__boot-label {
+  color: var(--sh-dim);
+}
+
+.sh__boot-detail {
+  color: var(--sh-dim);
+  text-align: right;
+}
+
+.sh__boot-state {
+  color: var(--brass);
+}
+
+:is(.sh__boot-row, .sh__now)[data-status='fail'] :is(.sh__boot-label, .sh__boot-state) {
+  color: var(--signal);
+}
+
+/* --------------------------------------------------------------- the shell */
+
+.sh__panel {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  /* --sh-cap (src/shell.ts) stops the sheet short of the recovery console's controls. */
+  max-height: min(var(--sh-max), var(--sh-vh, 100vh) - 5.5rem, var(--sh-cap, 100vh));
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--teal) 80%, transparent);
+  /* Closed: out of sight a little below its place. It opens on opacity and transform alone
+     (its height is never animated), and stays visible until it has gone when it closes. */
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0.375rem);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    visibility 200ms;
+}
+
+/* On the hero the sheet stays under the name and the introduction. */
+.sh[data-at='hero'] {
+  --sh-max: 45vh;
+}
+
+.sh[data-open] .sh__panel {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+/* The single brass hairline: lit while the sheet has the keyboard. */
+.sh__panel:focus-within {
+  box-shadow: inset 0 1px 0 var(--brass);
+}
+
+.sh .sh__panel:focus-visible {
+  outline: none;
+}
+
+.sh__log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.875rem var(--sh-pad) 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--teal) transparent;
+}
+
+/* Scrolled: lines leave under the top edge through a 24px fade instead of being cut in half
+   by it. At the top of the scrollback the first line is whole. */
+.sh__log.is-clipped {
+  -webkit-mask-image: linear-gradient(transparent, #000 1.5rem);
+  mask-image: linear-gradient(transparent, #000 1.5rem);
+}
+
+.sh .sh__log:focus-visible {
+  outline-offset: -2px;
+}
+
+.sh__ln {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--porcelain);
+}
+
+.sh__ln--row {
+  padding-left: var(--pad);
+  text-indent: calc(-1 * var(--pad));
+}
+
+.sh__ln[data-tone='dim'],
+.sh__k[data-tone='dim'],
+.sh__echo-at {
+  color: var(--sh-dim);
+}
+
+.sh__k[data-tone='text'] {
+  color: var(--porcelain);
+}
+
+.sh__ln[data-tone='live'] {
+  color: var(--brass);
+}
+
+.sh__ln[data-tone='alert'] {
+  color: var(--signal);
+}
+
+/* A command and what it printed read as one block. */
+.sh__echo:not(:first-child) {
+  margin-top: 0.625rem;
+}
+
+/* Suggestions: plain words on the baseline grid, the one Tab would take in brass. */
+.sh__tray {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2ch;
+  /* Holds its line when there is nothing to offer, so the sheet does not jump while typing. */
+  min-height: 2.125rem;
+  padding: 0.5rem var(--sh-pad) 0;
+}
+
+.sh__hints {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2ch;
+}
+
+.sh__tray .sh__fps {
+  flex: none;
+  margin: 0;
+  line-height: 1.625rem;
+}
+
+.sh .sh__hint {
+  padding: 0;
+  line-height: 1.625rem;
+  color: var(--silver);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--teal);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition:
+    color 160ms var(--ease-out),
+    text-decoration-color 160ms var(--ease-out);
+}
+
+.sh .sh__hint:hover {
+  color: var(--porcelain);
+  text-decoration-color: var(--brass);
+}
+
+.sh .sh__hint.is-active {
+  color: var(--brass);
+  text-decoration-color: var(--brass);
+}
+
+.sh__line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--sh-row);
+  margin: 0.25rem 0 0;
+  padding: 0 var(--sh-pad);
+  white-space: nowrap;
+  cursor: text;
+}
+
+.sh__line .sh__prompt {
+  flex: none;
+}
+
+/* A deep path leaves no room for the host beside what is being typed. */
+.sh__line .is-deep .sh__who {
+  display: none;
+}
+
+.sh__input {
+  flex: 1 1 auto;
+  min-width: 4ch;
+  height: 100%;
+  padding: 0 0 0 1ch;
+  color: var(--porcelain);
+  caret-color: var(--brass);
+  caret-shape: block;
+}
+
+/* The line is the one thing in focus while the sheet is open: its sign is the brass caret,
+   the brass prompt mark and the lit edge of the sheet, not a ring round the whole row. */
+.sh .sh__input:focus-visible {
+  outline: none;
+}
+
+.sh__line:focus-within .sh__dollar {
+  color: var(--brass);
+}
+
+.sh__close {
+  flex: none;
+  align-self: stretch;
+  margin-right: calc(-1 * var(--sh-pad));
+  padding: 0 var(--sh-pad) 0 1.5ch;
+  color: var(--sh-dim);
+  cursor: pointer;
+  transition: color 160ms var(--ease-out);
+}
+
+.sh .sh__close:hover {
+  color: var(--porcelain);
+}
+
+.sh .sh__close:focus-visible {
+  outline-offset: -4px;
+}
+
+.sh__close-word {
+  display: none;
+}
+
+/* --------------------------------------------------------------- touch */
+
+@media (pointer: coarse) {
+  .sh {
+    --sh-row: 2.75rem;
+  }
+
+  /* The words keep their 2.5ch rhythm; the targets meet, so `ls` is not a 16px key. */
+  .sh .sh__hint {
+    padding: 0 1.25ch;
+    line-height: 2.75rem;
+  }
+
+  .sh__hints {
+    column-gap: 0;
+    margin: 0 -1.25ch;
+  }
+
+  .sh__tray {
+    min-height: 3rem;
+    padding-top: 0.25rem;
+  }
+
+  .sh__tray .sh__fps {
+    line-height: 2.75rem;
+  }
+
+  /* 16px keeps iOS from zooming the page when the line takes focus. */
+  .sh__line {
+    font-size: 1rem;
+  }
+
+  .sh .sh__close {
+    font-size: 0.8125rem;
+  }
+
+  .sh__close-key {
+    display: none;
+  }
+
+  .sh__close-word {
+    display: inline;
+  }
+
+  .sh__dock,
+  .sh__panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in oklab, var(--bench) 95%, var(--teal));
+  }
+}
+
+/* --------------------------------------------------------------- phones */
+
+@media (max-width: 640px), (max-height: 30rem) {
+  .sh {
+    --sh-x: 0.75rem;
+    --sh-y: 0.75rem;
+    --sh-row: 2.75rem;
+    --sh-max: 64vh;
+    /* The rail's marks sit in the last 15px. */
+    width: calc(100vw - var(--sh-x) - 1.25rem);
+  }
+
+  .sh__dock,
+  .sh__panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in oklab, var(--bench) 95%, var(--teal));
+  }
+
+  /* At rest the key is only its glyph: no sheet behind it, so it never blanks out the end of
+     a line of reading that passes under it. */
+  .sh:not([data-open]) .sh__dock {
+    background: none;
+    box-shadow: none;
+    text-shadow: 0 0 8px var(--bench), 0 0 2px var(--bench);
+  }
+
+  /* The status line collapses to a prompt key. It sits on the right, where no line of
+     left-aligned reading ever starts. */
+  .sh:not([data-open]) {
+    text-align: right;
+  }
+
+  /* The sheet too: it is still on screen for the 200ms it takes to close. */
+  .sh__dock,
+  .sh__panel {
+    text-align: left;
+  }
+
+  .sh__status {
+    min-width: 2.75rem;
+  }
+
+  .sh__status :is(.sh__prompt, .sh__cursor, .sh__tip, .sh__fps) {
+    display: none;
+  }
+
+  .sh__now {
+    margin-left: 2ch;
+  }
+
+  .sh__now .sh__boot-label {
+    min-width: 0;
+    max-width: 21ch;
+  }
+
+  .sh__now .sh__boot-detail:empty {
+    display: none;
+  }
+
+  .sh__mini {
+    display: inline;
+    color: var(--porcelain);
+  }
+
+  /* Only the last directory fits beside what is being typed. */
+  :is(.sh__line, .sh__echo) :is(.sh__who, .sh__cwd) {
+    display: none;
+  }
+
+  :is(.sh__line, .sh__echo) .sh__cwd-short {
+    display: inline;
+  }
+}
+
+/* Reduced motion: the sheet comes up in light where it stands, with no slide; the boot log
+   appears and goes with no fold. */
+/* Calm version (src/dom.ts, "Motion"): chosen, or asked for by the system and not yet overridden. */
+:root:not([data-motion='full']) {
+  .sh__panel {
+    transform: none;
+    transition:
+      opacity 200ms var(--ease-out),
+      box-shadow 160ms var(--ease-out),
+      visibility 200ms !important;
+  }
+
+  .sh__boot {
+    transition: none;
+  }
+}
+
+/* A key is an action, not a moment: opened or closed from the keyboard (/, `, Escape), the
+   sheet is simply there or gone. src/motion.ts keeps data-input on the root element. */
+:root[data-input='key'] .sh__panel {
+  transition: none !important;
+}
+
+@media print {
+  .sh {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------- where you are */
+
+/* How far along the nine stations, ahead of the prompt; the company a station belongs to in
+   brass, and the path itself bright enough to read as a title. */
+.sh__count {
+  margin-right: 1.5ch;
+  padding: 0 0.75ch;
+  /* Brass means live: the count's edge is engraved at rest. */
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--teal) 85%, transparent);
+  border-radius: 2px;
+  color: var(--porcelain);
+  font-variant-numeric: tabular-nums;
+}
+
+.sh__co {
+  color: var(--porcelain);
+}
+
+:is(.sh__mast, .sh__status) :is(.sh__cwd, .sh__cwd-short) {
+  color: var(--porcelain);
+}
+
+/* While the recovery console is being driven from the shell, the sheet stands on the right,
+   beside the machine, so the tally and the event log it changes stay in view. */
+@media (min-width: 960px) {
+  .sh[data-open][data-at='recovery'] {
+    left: auto;
+    right: calc(var(--sh-x) + 2.5rem);
+  }
+}
+
+/* Phones: the key says what it is and where you are, on its own small plate so it reads over
+   any line that passes under it. */
+@media (max-width: 640px), (max-height: 30rem) {
+  .sh:not([data-open]) .sh__dock:not(:has(.sh__boot:not([hidden]))) {
+    background: color-mix(in oklab, var(--bench) 90%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--teal) 85%, transparent);
+    text-shadow: none;
+  }
+
+  .sh__status .sh__count {
+    order: 2;
+    margin: 0 0 0 1.25ch;
+  }
+}
+
+@media (min-width: 641px) and (min-height: 30.01rem) {
+  .sh__mini-word {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------- the floor */
+
+/* Below 960px the status line or prompt key rests at the bottom of the screen. Like the
+   masthead at the top, it stands on shade that belongs to the page: copy dissolves before it
+   reaches the key instead of being cut by its plate. Not while the entry screen is up. */
+@media (max-width: 959px) {
+  :root:not(.booting) body::after {
+    content: '';
+    position: fixed;
+    inset: auto 0 0;
+    height: min(5.5rem, 14svh);
+    z-index: 29;
+    pointer-events: none;
+    background: linear-gradient(0deg, rgb(var(--scrim) / 0.92), rgb(var(--scrim) / 0.6) 55%, transparent);
+    -webkit-mask-image: linear-gradient(0deg, #000 55%, transparent);
+    mask-image: linear-gradient(0deg, #000 55%, transparent);
+  }
+
+  .foot {
+    padding-bottom: 5.5rem;
+  }
+}
+
+@media print {
+  body::after {
+    content: none !important;
+  }
+}
+
+/* Phones at the recovery station: a shorter sheet, so the tally it drives stays above it
+   (src/shell.ts brings the tally up when the shell opens there). */
+@media (max-width: 959px) {
+  .sh[data-open][data-at='recovery'] {
+    --sh-max: 45vh;
+  }
+}

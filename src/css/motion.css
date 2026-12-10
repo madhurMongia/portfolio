@@ -1,0 +1,802 @@
+/* ------------------------------------------------------------------ */
+/* The DOM layer floats in the 3D world.                                */
+/*                                                                      */
+/* The world canvas is fixed at z-index 0; everything readable sits     */
+/* above it with no background of its own. Text is held legible by soft */
+/* falloffs behind it (never boxes); the interactive instruments sit on */
+/* smoked glass with an engraved edge, as if set into the world.        */
+
+/* Lenis's own rules (lenis/dist/lenis.css), inlined. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+main,
+.foot {
+  position: relative;
+  z-index: 1;
+}
+
+/* Clip wide falloffs at the viewport without making a scroll container; sticky figures
+   still use the page, and narrow devices keep their intended layout viewport. */
+main {
+  overflow-x: clip;
+}
+
+:root {
+  /* The scrim colour: the world's deepest petrol, never black. */
+  --scrim: 10 29 30;
+  /* Smoked glass for the instruments. */
+  --glass: color-mix(in oklab, var(--bench) 62%, transparent);
+  --glass-edge: color-mix(in oklab, var(--teal) 70%, transparent);
+  --glass-blur: blur(14px) saturate(1.15);
+}
+
+/* ------------------------------------------------------------ scrims */
+
+/* Each station darkens the world behind its text column: a horizontal falloff from the
+   docked side that also fades out at the station's top and bottom, so nothing has an edge.
+   It is the lightest of the layers: the world's own falloff (src/world/world.ts) and the
+   pools behind the text blocks (below) do the holding, and three strong layers stacked had
+   turned the hall behind the reading into flat petrol. */
+[data-station] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-station]::before {
+  content: '';
+  position: absolute;
+  inset: -12vh 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--scrim) / 0.38) 0%,
+    rgb(var(--scrim) / 0.28) 32%,
+    rgb(var(--scrim) / 0.08) 58%,
+    rgb(var(--scrim) / 0) 78%
+  );
+  -webkit-mask-image: linear-gradient(transparent, #000 12vh, #000 calc(100% - 12vh), transparent);
+  mask-image: linear-gradient(transparent, #000 12vh, #000 calc(100% - 12vh), transparent);
+}
+
+/* Inside the track the stations are column-width; the falloff still reaches the left edge. */
+.track [data-station]::before {
+  inset: -8vh auto -8vh calc(-1 * var(--edge, var(--gutter)));
+  width: 100vw;
+}
+
+[data-station='hero']::before {
+  background: radial-gradient(
+    80% 70% at 18% 78%,
+    rgb(var(--scrim) / 0.62),
+    rgb(var(--scrim) / 0.3) 45%,
+    rgb(var(--scrim) / 0) 75%
+  );
+}
+
+/* About reads over the long view down the hall: a lighter pool, so the aisle stays visible. */
+[data-station='about']::before {
+  background: radial-gradient(
+    70% 55% at 40% 52%,
+    rgb(var(--scrim) / 0.52),
+    rgb(var(--scrim) / 0.26) 50%,
+    rgb(var(--scrim) / 0) 80%
+  );
+}
+
+/* Contact: the clock is the last object on the page and nothing may dim it. No station
+   scrim at any width; only the text block is shaded (its own pool, below). */
+[data-station='contact']::before {
+  content: none;
+}
+
+
+/* The middle stations dock their reading on the right of the world. */
+@media (min-width: 960px) {
+  [data-station='registry']::before,
+  [data-station='duplicates']::before,
+  [data-station='experience']::before {
+    background: linear-gradient(
+      270deg,
+      rgb(var(--scrim) / 0.34),
+      rgb(var(--scrim) / 0.22) 35%,
+      rgb(var(--scrim) / 0.04) 60%,
+      transparent 76%
+    );
+  }
+}
+
+/* Local pools sit behind the station's content together, in the station's stacking context:
+   behind a text column or a figure only, never across the part of a station where its object
+   stands in the world.
+
+   The depth pass (src/motion.ts) gives every block in transit a transform and an opacity, and
+   that makes the block a stacking context: a pool carried by it is trapped inside and paints
+   over whatever was painted before it. So a pool with a wide halo is only ever carried by
+   something that stays put (a list, a column), and a block that travels carries one only as
+   far as the clear space around it, so it can never lie over a neighbour's text. */
+:is(.registry__intro, .seg, .seg__panels, .sys, .story__lede, .step, .story__coda,
+    .field__bar, .speed__lede, .race, .share, .ledger, .roles, .roles > li,
+    .about__statement, .about__lead, .about__rules, .facts, .contact__text) {
+  position: relative;
+}
+
+/* Blocks that stay put: a round pool with a wide halo. */
+:is(.sys, .field__bar, .share, .ledger, .about__statement, .about__rules, .facts, .contact__text)::before {
+  content: '';
+  position: absolute;
+  inset: -8rem -6rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side at 50% 50%,
+    rgb(var(--scrim) / 0.92), rgb(var(--scrim) / 0.82) 72%, transparent 100%);
+}
+
+/* The contact text keeps a tighter pool, so the clock beside it stands in full light. */
+.contact__text::before {
+  inset: -5rem -4rem;
+  background: radial-gradient(ellipse closest-side, rgb(var(--scrim) / 0.86), rgb(var(--scrim) / 0.6) 70%, transparent);
+}
+
+/* Columns and travelling blocks: full strength behind every line, however tall the column,
+   and a soft way out on every side. --pool-y is the falloff above and below, --pool-x beside. */
+.roles::before,
+.story__text::before,
+.registry::after,
+:is(.speed__lede, .race, .about__lead)::before {
+  --pool-x: 6rem;
+  --pool-y: 8rem;
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pool-y)) calc(-1 * var(--pool-x));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(var(--scrim) / 0.9) var(--pool-x),
+    rgb(var(--scrim) / 0.9) calc(100% - var(--pool-x)), transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--pool-y), #000 calc(100% - var(--pool-y)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--pool-y), #000 calc(100% - var(--pool-y)), transparent);
+}
+
+/* Travelling blocks: no further than the space to the heading above and the block below. */
+.speed__lede::before {
+  --pool-y: 2.25rem;
+}
+
+.race::before {
+  --pool-x: 3rem;
+  --pool-y: 3rem;
+}
+
+.about__lead::before {
+  --pool-y: 2.5rem;
+}
+
+/* Registry: the reading column (intro, tabs, board, panels), which docks right of the towers.
+   An absolutely placed child of the grid, so it takes its box from the column; it fades out
+   inside the station's own padding and never reaches the station before it. */
+.registry::after {
+  --pool-y: var(--station);
+  inset-block: 0;
+}
+
+@media (min-width: 1100px) {
+  .registry::after {
+    grid-column: 2;
+  }
+}
+
+/* Duplicate finder: the text column beside the field. Stacked, the column is no box of its
+   own and the pool is the station's. */
+@media (min-width: 960px) {
+  .story__text {
+    position: relative;
+  }
+}
+
+@media (max-width: 959px) {
+  .story__text::before {
+    --pool-y: var(--station);
+    inset-block: 0;
+  }
+}
+
+/* Contact in one column: with the station's scrim gone (above), the text block's pool does
+   the shading alone. It is even behind every line and ends just under the buttons, so the
+   clock in the spacer below is not dimmed. */
+@media (max-width: 999px) {
+  .contact__text::before {
+    inset: -6rem -6rem -3rem;
+    background: linear-gradient(90deg, rgb(var(--scrim) / 0.86) calc(100% - 6rem), transparent);
+    -webkit-mask-image: linear-gradient(transparent, #000 6rem, #000 calc(100% - 3rem), transparent);
+    mask-image: linear-gradient(transparent, #000 6rem, #000 calc(100% - 3rem), transparent);
+  }
+}
+
+/* Keep the live schematic and its shade on one paint layer. Its large shared
+   falloff otherwise retains old label tiles when the lifted board is repainted. */
+.sys {
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
+.sys::before {
+  inset: -1rem;
+}
+
+/* Narrow screens: text spans the width, so the falloff covers it evenly. */
+@media (max-width: 959px) {
+  [data-station]:not([data-station='hero'])::before {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--scrim) / 0.72),
+      rgb(var(--scrim) / 0.6) 70%,
+      rgb(var(--scrim) / 0.42)
+    );
+  }
+}
+
+/* A fine shadow under body copy, so letters keep their edge over bright particles. Display
+   headings carry none: their words are separate layers (the split below), so a word's shadow
+   would fall on the descenders of the line above it and notch them. */
+main :is(p, dd, li, h3, dt, figcaption) {
+  text-shadow: 0 1px 12px rgb(var(--scrim) / 0.55);
+}
+
+/* ------------------------------------------------------------- glass */
+
+/* The console earns a physical control surface. The schematic, search field and replay
+   float freely in their stations; their labels use the local falloffs above. */
+.console {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-radius: 2px;
+  /* No drawn edge: the only outline in the console is the outbox, which is a real thing. */
+  box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.6);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.sys,
+.field,
+.race {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .console {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in oklab, var(--bench) 86%, transparent);
+  }
+}
+
+/* ------------------------------------------------- split headings */
+
+/* Headings are split into words held in masks; motion.ts slides each line up through
+   its mask together. The inner block is what the scroll velocity skews. */
+.h-skew {
+  display: block;
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+.wm {
+  display: inline-block;
+  vertical-align: top;
+  overflow: clip;
+  /* Room for descenders and the slide; the negative margin keeps the line height. */
+  padding: 0.04em 0.02em 0.14em;
+  margin: -0.04em -0.02em -0.14em;
+}
+
+.wi {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* The calm version: headings do not rise, they come up in light as they enter (once). */
+:root:not([data-motion='full']) .h-calm {
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+
+:root:not([data-motion='full']) .h-calm.is-in {
+  opacity: 1;
+}
+
+/* ------------------------------------------------- arrivals */
+
+/* Running copy (src/motion.ts, byLines): every word sits in a mask and the words of a line
+   rise through theirs together. A word is an inline block at all times, so the lines break
+   in one way whether they are moving or not. The mask only exists while a line is on its way
+   up, and only along its lower edge (the edge the line comes up from): at rest nothing is
+   clipped, and nothing is ever clipped above or beside the letters. */
+.lm,
+.li {
+  display: inline-block;
+}
+
+.is-rising .lm {
+  clip-path: inset(-1em -1em 0 -1em);
+}
+
+.is-rising .li {
+  will-change: transform;
+}
+
+/* Working surfaces (byFrame): four brass hairlines drawn round the surface from the corner
+   nearest the station's object, each scaled from nothing along its own length. The frame
+   takes no room and no pointer, and is out again once the surface is lit. */
+.frame {
+  position: absolute;
+  inset: calc(-1 * var(--frame-out, 0px));
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.frame i {
+  position: absolute;
+  background: var(--brass);
+}
+
+/* Over the top and along the bottom, both away from the corner's side. */
+.frame i:nth-child(1),
+.frame i:nth-child(4) {
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+}
+
+.frame i:nth-child(1) {
+  top: 0;
+}
+
+.frame i:nth-child(4) {
+  bottom: 0;
+}
+
+/* Down the corner's side, then down the far side. */
+.frame i:nth-child(2),
+.frame i:nth-child(3) {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+}
+
+.frame i:nth-child(2),
+.frame[data-from='l'] i:nth-child(3) {
+  left: auto;
+  right: 0;
+}
+
+.frame i:nth-child(3),
+.frame[data-from='l'] i:nth-child(2) {
+  left: 0;
+  right: auto;
+}
+
+.frame[data-from='l'] i:nth-child(1),
+.frame[data-from='l'] i:nth-child(4) {
+  transform-origin: 0 50%;
+}
+
+/* Surfaces with no box of their own keep a little air inside the frame. */
+.sys,
+.race {
+  --frame-out: 1rem;
+}
+
+/* Narrow screens: the frame keeps clear of the screen's own edge. */
+@media (max-width: 640px) {
+  .sys,
+  .race {
+    --frame-out: 0.5rem;
+  }
+}
+
+/* Where the field is held across the screen on glass, the frame stands inside the gutter. */
+@media (max-width: 599px), (max-width: 959px) and (min-height: 30.01rem) {
+  .story .field > .frame {
+    inset: 0 calc(var(--pad-x) - 0.5rem);
+  }
+}
+
+/* The duplicate finder's field is a square that can be narrower than its figure. */
+@media (min-width: 960px), (min-width: 600px) and (max-height: 30rem) {
+  .field > .frame {
+    right: auto;
+    width: min(100%, calc(100svh - var(--mast) - 7rem));
+  }
+}
+
+@media (min-width: 600px) and (max-height: 30rem) {
+  .field > .frame {
+    width: min(100%, calc(100svh - var(--mast) - 5rem));
+  }
+}
+
+/* Rows (byRule): the rule is drawn from the left, then the row's text comes up to it. */
+.has-rule {
+  position: relative;
+}
+
+.rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+/* A rule of the row's own: a fine brass line that goes out as the text lands. */
+.rule[data-at='above'] {
+  background: color-mix(in oklab, var(--brass) 80%, transparent);
+}
+
+/* A row's border, drawn: it lies exactly on the border, which is hidden while it is drawn. */
+.rule[data-at='top'] {
+  top: -1px;
+}
+
+.rule[data-at='bottom'] {
+  top: auto;
+  bottom: -1px;
+}
+
+@media screen {
+  .is-ruling {
+    border-color: transparent !important;
+  }
+}
+
+.row__in {
+  display: block;
+}
+
+.share__rail {
+  transform-origin: 0 50%;
+}
+
+/* ------------------------------------------------- progress rail */
+
+.rail {
+  position: fixed;
+  top: calc(var(--mast) + 2rem);
+  bottom: 3.25rem;
+  right: clamp(0.5rem, 1.4vw, 1.25rem);
+  z-index: 15;
+  width: 9px;
+  pointer-events: none;
+}
+
+.rail__tick {
+  position: absolute;
+  right: -6px;
+  width: 26px;
+  height: 22px;
+  top: calc(var(--at) * 100%);
+  margin: -11px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  color: inherit;
+}
+
+/* The mark itself: a short engraved line that lengthens and turns brass when you're there. */
+.rail__tick::before {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  /* Its full length; at rest it is drawn at 9px of it (a transform, not a width). */
+  width: 16px;
+  height: 1px;
+  background: var(--line, var(--teal));
+  transform: scaleX(0.5625);
+  transform-origin: 100% 50%;
+  transition:
+    transform 280ms var(--ease-out),
+    background-color 280ms var(--ease-out);
+}
+
+.rail__tick.is-on::before,
+.rail__tick:hover::before,
+.rail__tick:focus-visible::before {
+  transform: scaleX(1);
+  background: var(--brass);
+}
+
+.rail__tick:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 0;
+}
+
+/* The station's name slides out beside its mark on hover or focus. */
+.rail__label {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  white-space: nowrap;
+  font: 500 0.8125rem/1 var(--font-body);
+  color: var(--porcelain);
+  text-shadow: 0 1px 10px rgb(var(--scrim) / 0.9);
+  opacity: 0;
+  transform: translate(8px, -50%);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 320ms var(--ease-out);
+  pointer-events: none;
+}
+
+.rail__tick:hover .rail__label,
+.rail__tick:focus-visible .rail__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .rail__tick {
+    pointer-events: none;
+  }
+}
+
+/* The calm version: the name comes up in light where it stands. */
+:root:not([data-motion='full']) .rail__label {
+  transform: translate(0, -50%);
+}
+
+@media (max-width: 640px) {
+  .rail {
+    right: 3px;
+    top: calc(var(--mast) + 1rem);
+    bottom: 1rem;
+  }
+
+  .rail__tick {
+    right: 0;
+    width: 12px;
+  }
+
+  /* The lit mark stays inside the page gutter, clear of the ends of full lines: 12px at most. */
+  .rail__tick::before {
+    right: 0;
+    width: 12px;
+    transform: scaleX(0.75);
+  }
+}
+
+/* ------------------------------------------------------- cursor */
+
+/* A brass point that joins the cursor over things you can use. Never a blob, never a trail. */
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.cursor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--brass);
+  transform: scale(0.18);
+  background: var(--brass);
+  transition:
+    transform 320ms var(--ease-out),
+    background-color 320ms var(--ease-out);
+}
+
+.cursor.is-on {
+  opacity: 1;
+}
+
+.cursor.is-on::before {
+  transform: scale(1);
+  background: rgb(200 173 113 / 0.08);
+}
+
+.cursor.is-down::before {
+  transform: scale(0.7);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursor {
+    display: none;
+  }
+}
+
+:root:not([data-motion='full']) .cursor {
+  display: none;
+}
+
+/* ------------------------------------------------------- masthead */
+
+/* The masthead floats over the world: a falloff from the top edge, not a bar. */
+body > .masthead {
+  background: none;
+}
+
+/* Smoked glass that fades out downward: text passing under the names blurs away instead of
+   colliding with them, and the world still shows through. */
+body > .masthead::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(rgb(var(--scrim) / 0.9), rgb(var(--scrim) / 0.7) 55%, rgb(var(--scrim) / 0));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent);
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.foot a {
+  position: relative;
+  text-decoration: none;
+}
+
+/* Quiet actions: the underline thickens and brightens from brass toward porcelain. */
+@media (hover: hover) {
+  .btn--quiet {
+    transition:
+      text-decoration-thickness 220ms var(--ease-out),
+      text-decoration-color 220ms var(--ease-out),
+      color 220ms var(--ease-out);
+  }
+
+  .btn--quiet:hover {
+    text-decoration-color: #e6d3a3;
+  }
+}
+
+/* ------------------------------------------------------- long jumps */
+
+/* The shutter (src/motion.ts): nine slats, one per station, close in the direction of travel,
+   name the destination, and open on it. Over the page and masthead, under the shell. */
+.cut {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  pointer-events: none;
+}
+
+.cut[hidden] {
+  display: none;
+}
+
+.cut i {
+  /* A hair wider than its column, so no light shows between slats. */
+  margin-right: -1px;
+  background: linear-gradient(180deg, var(--petrol) 0%, var(--bench) 100%);
+  box-shadow: inset 1px 0 0 color-mix(in oklab, var(--teal) 70%, transparent);
+  transform: scaleY(0);
+  will-change: transform;
+}
+
+/* The destination's own slat carries the brass. */
+.cut i.is-to {
+  box-shadow: inset 1px 0 0 var(--brass), inset -1px 0 0 var(--brass), inset 0 -3px 0 var(--brass);
+}
+
+.cut__label {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  max-width: none;
+  /* Set where the destination's heading will be (left, on the gutter), the count after the
+     name on its baseline: the cut hands over to the page rather than announcing a title. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: flex-end;
+  gap: 0.5rem 1.25rem;
+  padding: 0 var(--gutter) 16svh;
+  text-align: left;
+  opacity: 0;
+}
+
+.cut__label span {
+  order: 2;
+  font: 500 1.0625rem/1 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.cut__label b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: clamp(2rem, 6.4vw, 5.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--porcelain);
+}
+
+/* ------------------------------------------------------- the page */
+
+/* The clock lands on 03:00 and its red lamp comes on: the hour in the question takes the same
+   colour, with the stutter of a lamp striking, and the first way to reach me is rung once. */
+.contact__hour {
+  transition: color 500ms var(--ease-out);
+}
+
+.contact.is-paged .contact__hour {
+  color: var(--red-lit, #d9806f);
+  animation: hour-strike 620ms steps(1) both;
+}
+
+@keyframes hour-strike {
+  0% { color: var(--porcelain); }
+  12% { color: var(--red-lit, #d9806f); }
+  24% { color: var(--porcelain); }
+  38% { color: var(--red-lit, #d9806f); }
+  50% { color: color-mix(in oklab, var(--red-lit, #d9806f) 55%, var(--porcelain)); }
+  62%, 100% { color: var(--red-lit, #d9806f); }
+}
+
+/* An outline, so the key keeps its own edge and shade while it rings. */
+.contact.is-paged .contact__links .btn--solid {
+  animation: page-ring 900ms var(--ease-out) 380ms backwards;
+}
+
+@keyframes page-ring {
+  0% { outline: 2px solid rgb(217 128 111 / 0.85); outline-offset: 0; }
+  100% { outline: 2px solid rgb(217 128 111 / 0); outline-offset: 16px; }
+}
+
+:root:not([data-motion='full']) .contact.is-paged :is(.contact__hour, .contact__links .btn--solid) {
+  animation: none;
+}
+
+/* Upright tablets (src/css/track.css gives every station a clear band at its top for the
+   object): the station's shade starts under that band instead of covering the whole width,
+   so the object is seen in the hall's own light. */
+@media (min-width: 45rem) and (max-width: 1099px) and (orientation: portrait) {
+  .has-world [data-station]:not([data-station='hero'], [data-station='contact'])::before {
+    background: linear-gradient(180deg, transparent 40svh, rgb(var(--scrim) / 0.62) 58svh);
+  }
+
+  .has-world .registry::after {
+    top: 40svh;
+  }
+}

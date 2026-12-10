@@ -1,0 +1,366 @@
+/* ------------------------------------------------------------------ */
+/* Invitations (src/invite.ts): a brass tag beside each working part,  */
+/* naming the thing to do, until it has been done once.                */
+
+.invites {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.invite {
+  --gap: 0.875rem;
+  position: absolute;
+  padding: 0.4rem 0.7rem 0.45rem;
+  border-radius: 3px;
+  white-space: nowrap;
+  font: 600 0.875rem/1.15 var(--font-body);
+  color: var(--bench);
+  background: var(--brass);
+  box-shadow: 0 0 0 1px rgb(10 29 30 / 0.5), 0 6px 22px rgb(10 29 30 / 0.55), 0 0 26px rgb(200 173 113 / 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms var(--ease-out), visibility 220ms;
+}
+
+.invite.is-on {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* The pointer: a small notch toward the part. */
+.invite::after {
+  content: '';
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+/* Each tag grows out of its notch, nudges toward its part three times and rests; it asks
+   again eight seconds later (a loop beside text being read is noise). Only transforms and
+   opacity move (the compositor's work), and only while the tag is showing. */
+.invite {
+  --tx: 0px;
+  --ty: 0px;
+  transform: translate(var(--tx), var(--ty)) scale(0.88);
+}
+
+.invite.is-on {
+  transform: translate(var(--tx), var(--ty)) scale(1);
+  transition: opacity 180ms var(--ease-out) 120ms, transform 320ms cubic-bezier(0.2, 1.4, 0.4, 1) 120ms;
+  /* 13.4 s: three 1.8 s nudges, then 8 s of rest. */
+  animation: invite-nudge 13.4s ease-in-out 900ms infinite;
+}
+
+.invite[data-side='top'] {
+  --ty: calc(-100% - var(--gap));
+  --nx: 0px;
+  --ny: -5px;
+  transform-origin: 1.4rem 100%;
+}
+
+.invite[data-side='top']::after {
+  left: calc(1.1rem + var(--notch, 0px));
+  bottom: -0.25rem;
+}
+
+.invite[data-side='bottom'] {
+  --ty: var(--gap);
+  --nx: 0px;
+  --ny: 5px;
+  transform-origin: 1.4rem 0%;
+}
+
+.invite[data-side='bottom']::after {
+  left: calc(1.1rem + var(--notch, 0px));
+  top: -0.25rem;
+}
+
+.invite[data-side='right'] {
+  --tx: var(--gap);
+  --ty: -50%;
+  --nx: 5px;
+  --ny: 0px;
+  transform-origin: 0% 50%;
+}
+
+.invite[data-side='right']::after {
+  left: -0.25rem;
+  top: calc(50% - 0.275rem);
+}
+
+.invite[data-side='left'] {
+  --tx: calc(-100% - var(--gap));
+  --ty: -50%;
+  --nx: -5px;
+  --ny: 0px;
+  transform-origin: 100% 50%;
+}
+
+.invite[data-side='left']::after {
+  right: -0.25rem;
+  top: calc(50% - 0.275rem);
+}
+
+@keyframes invite-nudge {
+  0%, 13.433%, 26.866%, 40.299%, 100% { transform: translate(var(--tx), var(--ty)) scale(1); }
+  6.716%, 20.149%, 33.582% { transform: translate(calc(var(--tx) + var(--nx)), calc(var(--ty) + var(--ny))) scale(1); }
+}
+
+/* The part itself answers: a brass outline opens round it while it is being pointed at, three
+   times with the tag's nudges, then it rests with the tag (an outline needs no box of its own,
+   so it works on buttons, tabs and rows alike, and it only runs on parts that are showing). */
+.is-invited {
+  animation: invite-ring 13.4s ease-out 900ms infinite;
+}
+
+@keyframes invite-ring {
+  0%, 13.433%, 26.866% { outline: 2px solid rgb(200 173 113 / 0); outline-offset: 0; }
+  1.045%, 14.478%, 27.91% { outline: 2px solid rgb(200 173 113 / 0.9); outline-offset: 1px; }
+  9.403%, 22.836%, 36.269%, 100% { outline: 2px solid rgb(200 173 113 / 0); outline-offset: 12px; }
+}
+
+/* A canvas-sized part is not given an animated outline (its offset would repaint the whole box
+   every frame): the ring is its frame's, and opens on transform and opacity alone. */
+canvas.is-invited {
+  animation: none;
+}
+
+.field__frame:has(> .is-invited)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(200 173 113 / 0.9);
+  pointer-events: none;
+  opacity: 0;
+  animation: invite-ring-box 13.4s ease-out 900ms infinite;
+}
+
+@keyframes invite-ring-box {
+  0%, 13.433%, 26.866% { opacity: 0; transform: scale(1); }
+  1.045%, 14.478%, 27.91% { opacity: 1; transform: scale(1.003); }
+  9.403%, 22.836%, 36.269%, 100% { opacity: 0; transform: scale(1.035); }
+}
+
+/* Surfaces that are operated by pointing say so with the pointer, too. */
+[data-field-canvas] {
+  cursor: crosshair;
+}
+
+[data-layers] > div {
+  cursor: pointer;
+}
+
+/* The console in the hero is a control: its region answers to hover and focus. */
+.hero__slot {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hero__slot.is-invited {
+  animation: none;
+}
+
+.hero__slot:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: -6px;
+}
+
+.no-world .hero__slot {
+  pointer-events: none;
+}
+
+/* The scroll cue under the hero: a line that keeps falling. */
+.hero__cue {
+  /* Wide screens only, on a line of its own under the hero's links: where the eye already is
+     after the introduction, and never on the console. Stacked layouts run below the fold,
+     which says "scroll" by itself. */
+  display: none;
+  flex-basis: 100%;
+  justify-content: start;
+  margin-top: 0.375rem;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.75rem;
+  font: 500 0.8125rem/1 var(--font-body);
+  color: var(--silver);
+  pointer-events: none;
+}
+
+@media (min-width: 68.75rem) and (min-height: 34.01rem) {
+  .hero__cue {
+    display: inline-grid;
+  }
+}
+
+.hero__cue i {
+  position: relative;
+  width: 1px;
+  height: 2.25rem;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--teal) 70%, transparent);
+}
+
+.hero__cue i::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 45%;
+  background: var(--brass);
+  animation: cue-fall 1.6s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+.hero__cue {
+  transition: opacity 200ms linear;
+}
+
+.hero__cue.is-done {
+  opacity: 0;
+}
+
+@keyframes cue-fall {
+  0% { transform: translateY(-110%); }
+  100% { transform: translateY(240%); }
+}
+
+
+
+.foot__motion {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* The calm version: tags and rings stand still. A tag comes up in light where it stands (no
+   growth, no nudge) and goes the same way. */
+:root:not([data-motion='full']) .invite,
+:root:not([data-motion='full']) .is-invited,
+:root:not([data-motion='full']) .field__frame::after,
+:root:not([data-motion='full']) .hero__cue i::after {
+  animation: none;
+}
+
+:root:not([data-motion='full']) .invite {
+  transform: translate(var(--tx), var(--ty));
+  transition: opacity 180ms var(--ease-out), visibility 180ms !important;
+}
+
+/* Open ground can be dragged to look around the subject (src/world/world.ts). */
+.has-world main {
+  cursor: grab;
+}
+
+.has-world main :is(p, h1, h2, h3, li, dl, figure) {
+  cursor: auto;
+}
+
+.is-looking,
+.is-looking * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* The masthead's motion switch: a quiet word in the nav that says what is on. */
+.masthead__motion {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+/* The lamp is the state (brass while motion is on), the word is its label. */
+.masthead__motion::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  vertical-align: 0.12em;
+  background: var(--brass);
+}
+
+:root:not([data-motion='full']) .masthead__motion::before {
+  background: var(--teal);
+}
+
+.masthead__motion:hover {
+  color: var(--porcelain);
+}
+
+@media (max-width: 54rem) {
+  .masthead__motion {
+    display: none;
+  }
+}
+
+/* Things that DO something on the page are keys, not links (links go somewhere). A quiet
+   action is an outlined key: an engraved edge at rest, brass under the pointer, pressed in
+   when pressed. The masthead's and footer's switches keep their own plain form. */
+button.btn--quiet:not(.foot__motion) {
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--silver) 55%, transparent);
+  transition: box-shadow 160ms var(--ease-out), color 160ms ease, background-color 160ms ease, transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  button.btn--quiet:not(.foot__motion):hover {
+    color: var(--porcelain);
+    background: color-mix(in oklab, var(--brass) 14%, transparent);
+    box-shadow: inset 0 0 0 1px var(--brass);
+  }
+}
+
+button.btn--quiet:not(.foot__motion):active {
+  transform: translateY(1px);
+  background: color-mix(in oklab, var(--brass) 26%, transparent);
+  box-shadow: inset 0 0 0 1px var(--brass), inset 0 2px 6px rgb(10 29 30 / 0.5);
+  color: var(--porcelain);
+}
+
+/* Fingers: small words that are also controls get a full-size place to land, without
+   growing on the page. */
+@media (pointer: coarse) {
+  :is(.mark, .seg button, .roles__body a) {
+    position: relative;
+  }
+
+  :is(.mark, .seg button, .roles__body a)::before {
+    content: '';
+    position: absolute;
+    inset: -0.85rem -0.45rem;
+  }
+
+  .foot :is(a, .foot__motion) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
+@media (pointer: coarse) {
+  button.btn--quiet:not(.foot__motion) {
+    min-height: 2.75rem;
+  }
+
+  .masthead nav a {
+    padding-block: 0.625rem;
+  }
+}
+

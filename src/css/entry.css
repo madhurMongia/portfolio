@@ -1,0 +1,456 @@
+/* ------------------------------------------------------------------ */
+/* The entry screen (src/entry.ts): the page's real boot sequence, set  */
+/* as a system display. It exists only while `.booting` is on the root  */
+/* (added before first paint in index.html, removed by the script or,   */
+/* if the script never runs, by a timer there).                         */
+
+.boot {
+  display: none;
+}
+
+.booting {
+  overflow: hidden;
+}
+
+.booting .boot {
+  --boot: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  background: var(--bench);
+  color: var(--porcelain);
+  isolation: isolate;
+  /* The switch-off works on the whole picture. */
+  clip-path: inset(0 0 0 0);
+  /* A frame taller than the screen (a phone on its side, a short window) scrolls: the motion
+     choice at its foot must always be reachable. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The shell keeps its own boot log for later; this screen is the one loading display. */
+.booting .sh {
+  visibility: hidden;
+}
+
+.boot__field {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  /* The traces run round the type, never through a line someone is reading. */
+  -webkit-mask-image: radial-gradient(62% 48% at 42% 52%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(62% 48% at 42% 52%, transparent 55%, #000 100%);
+}
+
+/* A falloff toward the corners, over the traces and under the type. */
+.boot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 30% 55%, transparent 30%, rgb(10 29 30 / 0.88) 100%);
+}
+
+.boot__frame {
+  align-self: safe center;
+  width: min(100%, 78rem);
+  margin: 0 auto;
+  position: relative;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas:
+    'sys    sys'
+    'name   name'
+    'meter  log'
+    'facts  log'
+    'choice choice';
+  gap: clamp(1rem, 2.4vw, 2rem) clamp(1.5rem, 5vw, 5rem);
+}
+
+.boot__sys {
+  grid-area: sys;
+  margin: 0;
+  /* The same prompt the masthead carries: the first line of the shell, not a label. */
+  font: 400 0.875rem/1.2 var(--font-mono);
+  color: var(--silver);
+}
+
+.boot__sys b {
+  font-weight: 400;
+  color: var(--brass);
+}
+
+/* Registration marks at the frame's corners, as on a calibrated display. */
+.boot__frame::before,
+.boot__frame::after {
+  content: '';
+  position: absolute;
+  width: 1.5rem;
+  height: 1.5rem;
+  pointer-events: none;
+}
+
+.boot__frame::before {
+  left: 0.5rem;
+  top: 0.5rem;
+  box-shadow: inset 1px 1px 0 var(--brass);
+}
+
+.boot__frame::after {
+  right: 0.5rem;
+  bottom: 0.5rem;
+  box-shadow: inset -1px -1px 0 var(--brass);
+}
+
+/* The name, with two displaced copies that tear across it now and then. */
+.boot__name {
+  grid-area: name;
+  position: relative;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 125%;
+  /* One line: the full name measures 8.875em in this cut, so it always fits its frame. */
+  font-size: min(8.6vw, 8.1rem);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.boot__name span {
+  position: relative;
+  display: inline-block;
+}
+
+.boot__name span::before,
+.boot__name span::after {
+  content: attr(data-t) / '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.boot__name span::before {
+  color: var(--brass);
+  animation: boot-tear-a 3.4s steps(1) 2;
+}
+
+.boot__name span::after {
+  color: #5f8f8a;
+  animation: boot-tear-b 2.7s steps(1) 2;
+}
+
+.boot__name span + span::before {
+  animation-delay: 0.9s;
+}
+
+.boot__name span + span::after {
+  animation-delay: 1.6s;
+}
+
+@keyframes boot-tear-a {
+  0%, 6%, 100% { opacity: 0; }
+  1% { opacity: 0.9; clip-path: inset(12% 0 64% 0); transform: translate3d(-0.035em, 0, 0); }
+  3% { opacity: 0.9; clip-path: inset(58% 0 22% 0); transform: translate3d(0.05em, 0, 0); }
+  5% { opacity: 0.7; clip-path: inset(36% 0 48% 0); transform: translate3d(-0.02em, 0, 0); }
+}
+
+@keyframes boot-tear-b {
+  0%, 9%, 100% { opacity: 0; }
+  2% { opacity: 0.85; clip-path: inset(70% 0 8% 0); transform: translate3d(0.04em, 0, 0); }
+  5% { opacity: 0.85; clip-path: inset(4% 0 82% 0); transform: translate3d(-0.06em, 0, 0); }
+  8% { opacity: 0.6; clip-path: inset(44% 0 40% 0); transform: translate3d(0.025em, 0, 0); }
+}
+
+/* The meter: the share of loading steps that are done, read off the site's own ruler. The
+   name is the display element here; the number is a reading on an instrument. */
+.boot__meter {
+  grid-area: meter;
+  align-self: end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.25rem;
+}
+
+.boot__figure {
+  order: 2;
+  margin: 0 0 -0.2em;
+  display: flex;
+  align-items: baseline;
+  gap: 0.2em;
+  min-width: 4.5ch;
+  justify-content: flex-end;
+  font: 600 clamp(1.5rem, 2.4vw, 2.25rem)/1 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.boot__figure small {
+  font-size: 0.55em;
+  color: var(--silver);
+}
+
+.boot__bar {
+  order: 1;
+  position: relative;
+  height: 1.125rem;
+  box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--silver) 45%, transparent);
+}
+
+.boot__bar i {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  bottom: 0;
+  width: 1px;
+  height: 5px;
+  background: color-mix(in oklab, var(--silver) 45%, transparent);
+}
+
+.boot__bar i.is-major {
+  height: 12px;
+}
+
+.boot__bar b {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--boot) * 100%);
+  height: 3px;
+  background: var(--brass);
+}
+
+/* The reading's own mark, at the end of the bar. */
+.boot__bar b::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1.125rem;
+  background: var(--brass);
+}
+
+.boot__log,
+.boot__facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 0.8125rem/1.7 var(--font-mono);
+  color: var(--silver);
+}
+
+.boot__log {
+  grid-area: log;
+  align-self: end;
+  min-height: 15.3em;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.boot__log li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7ch 4ch;
+  gap: 1.5ch;
+  white-space: nowrap;
+}
+
+.boot__log li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boot__log li span:nth-child(2) {
+  text-align: right;
+  color: #8fa39c;
+}
+
+.boot__log li[data-status='ok'] span:last-child {
+  color: var(--brass);
+}
+
+.boot__log li[data-status='fail'] span:last-child {
+  color: var(--red);
+}
+
+/* The step in progress carries the cursor. */
+.boot__log li[data-status='start'] span:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  vertical-align: -0.18em;
+  background: var(--brass);
+  animation: boot-blink 0.9s steps(1) infinite;
+}
+
+@keyframes boot-blink {
+  50% { opacity: 0; }
+}
+
+.boot__facts {
+  grid-area: facts;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2.5ch;
+}
+
+.boot__facts div {
+  display: flex;
+  gap: 1ch;
+}
+
+.boot__facts dt {
+  color: #8fa39c;
+}
+
+.boot__facts dd {
+  margin: 0;
+  color: var(--porcelain);
+}
+
+/* The motion choice: shown at once when the system asks for reduced motion. */
+.boot__choice {
+  grid-area: choice;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding-top: clamp(1rem, 2vw, 1.5rem);
+  box-shadow: inset 0 1px 0 var(--brass);
+}
+
+.boot__choice[hidden] {
+  display: none;
+}
+
+.boot__choice p {
+  flex: 1 1 22rem;
+  margin: 0;
+  max-width: 38rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* Switch-off: the picture collapses to a bright line, the line to a point. */
+.boot.is-leaving {
+  animation: boot-off 760ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+
+.boot.is-leaving .boot__frame {
+  opacity: 0;
+  transition: opacity 140ms linear;
+}
+
+.boot.is-leaving::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #f4ead0;
+  animation: boot-flash 760ms linear forwards;
+}
+
+/* It closes on the 3D console's screen (the world writes --console-x/-y, src/world/world.ts):
+   the display that is switching off hands over to the one that is about to warm up. */
+@keyframes boot-off {
+  0% { clip-path: inset(0 0 0 0); }
+  52% { clip-path: inset(calc(var(--console-y, 50%) - 0.3%) 0 calc(99.7% - var(--console-y, 50%)) 0); }
+  100% {
+    clip-path: inset(
+      calc(var(--console-y, 50%) - 0.1%) calc(100% - var(--console-x, 50%))
+      calc(99.9% - var(--console-y, 50%)) var(--console-x, 50%)
+    );
+  }
+}
+
+@keyframes boot-flash {
+  0%, 30% { opacity: 0; }
+  52% { opacity: 0.95; }
+  100% { opacity: 1; }
+}
+
+@media (max-width: 47.99rem) {
+  .boot__frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'sys' 'name' 'meter' 'log' 'facts' 'choice';
+  }
+
+  .boot__log {
+    min-height: 8.5em;
+  }
+
+  .boot__log li:nth-last-child(n + 6) {
+    display: none;
+  }
+}
+
+/* The calm version: no tears, no blink, no switch-off. */
+:root:not([data-motion='full']) .boot__name span::before,
+:root:not([data-motion='full']) .boot__name span::after {
+  display: none;
+}
+
+@media print {
+  .boot {
+    display: none !important;
+  }
+}
+
+/* Short or very narrow screens: while a choice is being asked for it comes first, straight
+   under the name, and the log and readouts (decoration at that moment) step aside. */
+@media (max-height: 34rem), (max-width: 22.5rem) {
+  .boot.has-choice .boot__frame {
+    grid-template-areas:
+      'sys    sys'
+      'name   name'
+      'choice choice'
+      'meter  meter';
+    align-self: start;
+  }
+
+  .boot.has-choice :is(.boot__log, .boot__facts) {
+    display: none;
+  }
+
+  .boot.has-choice .boot__name {
+    font-size: min(8.6vw, 3.25rem);
+  }
+}
+
+@media (max-width: 47.99rem) and (max-height: 34rem), (max-width: 22.5rem) {
+  .boot.has-choice .boot__frame {
+    grid-template-areas: 'sys' 'name' 'choice' 'meter';
+  }
+}
+
+/* The page's fixed parts wait for the entrance: they are not standing behind the entry screen
+   while it switches off, and they arrive in turn while the camera pulls back from the console
+   (masthead, then the station rail, then the hero's invitation once the picture has settled). */
+.booting :is(.masthead, .rail, .invites) {
+  opacity: 0;
+}
+
+.entered .masthead {
+  transition: opacity 400ms var(--ease-out) 900ms, background-color 700ms var(--ease-in-out);
+}
+
+.entered .rail {
+  transition: opacity 400ms var(--ease-out) 1200ms;
+}
+
+.entered .invites {
+  transition: opacity 400ms var(--ease-out) 2300ms;
+}
+
+:root:not([data-motion='full']) :is(.masthead, .rail, .invites) {
+  transition: none;
+}

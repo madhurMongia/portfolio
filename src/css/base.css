@@ -1,0 +1,470 @@
+@import '@fontsource-variable/hubot-sans/wdth.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+
+/* Visual system: one dark environment, an instrument on a bench
+   under one lamp. Petrol is the world, porcelain the text, brass means "live". */
+:root {
+  --bench: #0a1d1e;
+  --petrol: #102b2c;
+  --petrol-2: #16393a;
+  --teal: #2f5856;
+  --silver: #bfc9c2;
+  --porcelain: #edf1e8;
+  --brass: #c8ad71;
+  --red: #af6358;
+
+  /* Roles (names kept stable for every stylesheet). */
+  --bg: var(--petrol);
+  --fg: var(--porcelain);
+  --fg-2: var(--silver); /* ≈9:1 on petrol */
+  --rule: color-mix(in oklab, var(--teal) 70%, transparent);
+  --rule-strong: var(--teal);
+  --accent: var(--brass);
+  --accent-text: var(--brass); /* ≈7.6:1 on petrol */
+  --surface: var(--petrol-2);
+  --signal: #d4877c; /* red lifted for text on petrol, ≈5.4:1 */
+
+  --font-display: 'Hubot Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  /* Reading sizes: steps, with nothing between them. Fine print never goes under 13px; every
+     lede, lead and ledger line is one size. */
+  --t-fine: 0.8125rem;
+  --t-lede: clamp(1.125rem, 1rem + 0.45vw, 1.4375rem);
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Figures: Hubot's zero carries a bar and reads as θ at small sizes, so every
+     number on the page is set in Plex Sans with tabular digits instead. */
+  --font-figure: 'IBM Plex Sans', system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --mast: 4rem;
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+  /* About 66 to 72 characters of the body face. */
+  --measure: 31rem;
+
+  color-scheme: dark;
+}
+
+/* Kept so existing toggles stay harmless: the whole page is dark now. */
+.is-dark {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--mast) + 1rem);
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1.0625rem/1.6 var(--font-body);
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 700ms var(--ease-in-out),
+    color 700ms var(--ease-in-out);
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--brass);
+  color: var(--petrol);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+input {
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  /* Two voices in one family. Things (systems, companies, results) are engraved: wide and
+     heavy, as here. The one sentence in the first person (.about__statement) is spoken:
+     normal width, light. Nothing in between. */
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+  margin: 0;
+}
+
+h2 {
+  font-size: clamp(2.5rem, 1.4rem + 4.4vw, 5.5rem);
+  margin-bottom: 1.5rem;
+}
+
+h3 {
+  font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.5rem);
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+p {
+  margin: 0 0 1rem;
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: color-mix(in oklab, var(--brass) 70%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition:
+    text-decoration-color 160ms ease,
+    text-decoration-thickness 160ms var(--ease-out);
+}
+
+a:hover {
+  text-decoration-color: var(--brass);
+  text-decoration-thickness: 2px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  padding: 0.5rem 0.875rem;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 4px;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Masthead                                                            */
+
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--mast);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  /* On the page's own column: on very wide screens the name here and the name in the hero
+     share one left edge. */
+  padding: 0 max(var(--gutter), calc((100vw - 90rem) / 2));
+  background: var(--bg);
+  transition: background-color 700ms var(--ease-in-out);
+}
+
+.mark {
+  font: 600 1.0625rem/1 var(--font-display);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 22.5rem) {
+  .mark {
+    font-size: 0.9375rem;
+  }
+
+  .masthead,
+  .masthead nav {
+    gap: 0.75rem;
+  }
+
+  .masthead nav {
+    font-size: 0.875rem;
+  }
+}
+
+.masthead nav {
+  display: flex;
+  gap: clamp(0.875rem, 2.5vw, 2rem);
+  font-size: 0.9375rem;
+}
+
+.masthead nav a {
+  position: relative;
+  text-decoration: none;
+  color: var(--fg-2);
+  padding: 0.5rem 0;
+  transition: color 200ms var(--ease-out);
+}
+
+/* The underline draws in from the left on hover and runs out to the right on leave. */
+.masthead nav a::after,
+.foot a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.25rem;
+  height: 1px;
+  background: var(--brass);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 420ms var(--ease-out);
+}
+
+.masthead nav a:hover::after,
+.foot a:hover::after {
+  transform: scaleX(1);
+  transform-origin: 0 50%;
+}
+
+.masthead nav a:hover {
+  color: var(--fg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+
+/* A physical key, not a pill: porcelain face, a lit top edge and a shade below that
+   disappears when pressed. Secondary actions are text links (.btn--quiet). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 0;
+  border-radius: 3px;
+  background: var(--porcelain);
+  color: var(--petrol);
+  font: 500 0.9375rem/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 1px 0 var(--bench),
+    0 2px 0 rgb(0 0 0 / 0.25);
+  transition:
+    background-color 160ms ease,
+    box-shadow 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover {
+  background: #f7f9f3;
+}
+
+/* A key rises a hair under the finger and catches the lamp; pressing seats it. */
+@media (hover: hover) {
+  .btn:not(.btn--quiet):hover {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      0 2px 0 var(--bench),
+      0 8px 18px -6px rgb(200 173 113 / 0.35);
+  }
+}
+
+.btn:active,
+.btn:not(.btn--quiet):hover:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.btn--solid {
+  /* The default key. */
+}
+
+.btn--quiet {
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  background: none;
+  color: var(--fg);
+  box-shadow: none;
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-thickness 160ms var(--ease-out), color 160ms ease;
+}
+
+.btn--quiet:hover {
+  background: none;
+  text-decoration-thickness: 2px;
+}
+
+.btn--quiet:active {
+  transform: none;
+  box-shadow: none;
+  color: var(--brass);
+}
+
+/* Calm version (src/dom.ts, "Motion"): chosen, or asked for by the system and not yet overridden. */
+:root:not([data-motion='full']) {
+  *,
+  *::before,
+  *::after {
+    /* Animations still run to their end state, just instantly. Transitions keep colour and
+       light and nothing else: hover, focus, tabs and the shell change as they do in the full
+       version, and nothing travels (no transform, no size, no position is ever in transit,
+       so a layout read right after a style write never sees a stale value). An element keeps
+       its own durations; one that asks for `transition: none` still gets none. */
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, opacity, text-decoration-color, box-shadow, outline-color !important;
+  }
+}
+
+/* A phone on its side: the masthead gives some of its height back to the reading. */
+@media (max-height: 30rem) {
+  :root {
+    --mast: 3rem;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Print: a portfolio is often saved as a PDF. Ink on paper, every section present, nothing
+   that only makes sense on a screen. */
+@media print {
+  :root {
+    --bench: #fff;
+    --petrol: #fff;
+    --petrol-2: #f3f4f2;
+    --teal: #8a9a96;
+    --silver: #2c3836;
+    --porcelain: #101615;
+    --brass: #6e5a1e;
+    --red: #8f3d31;
+    --scrim: 255 255 255;
+    --bg: #fff;
+    --fg: #101615;
+    --fg-2: #2c3836;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #101615;
+  }
+
+  * {
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  /* The scroll choreography leaves blocks dim or displaced off screen: on paper all of it shows. */
+  main *,
+  .masthead,
+  .foot {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    animation: none !important;
+  }
+
+  .masthead {
+    position: static;
+    background: none;
+  }
+
+  /* No shade behind anything: the pools and falloffs that hold text over the 3D world are
+     dark by nature, and there is no world on paper. */
+  body,
+  main,
+  main *,
+  main *::before,
+  main *::after,
+  .masthead::before,
+  .foot {
+    background: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  body::after {
+    content: none !important;
+  }
+
+  .btn--solid {
+    border: 1px solid #101615;
+    color: #101615 !important;
+  }
+
+  /* Rooms kept open for the scroll choreography close up. */
+  main :is(section, div, article, li, figure, ol, ul) {
+    min-height: 0 !important;
+  }
+
+  .world,
+  .flight,
+  .frame,
+  .rule,
+  .rail,
+  .cut,
+  .cursor,
+  .invites,
+  .callouts,
+  .hero__cue,
+  .hero__slot,
+  .masthead nav,
+  [data-station]::before,
+  canvas,
+  .console,
+  .sys__foot,
+  .field__bar,
+  .race__foot button,
+  .foot__motion,
+  .foot a[href='#top'],
+  .seg,
+  .sys,
+  .race,
+  .share__rail,
+  .share__axis {
+    display: none !important;
+  }
+
+  section {
+    break-inside: avoid-page;
+    min-height: 0 !important;
+    padding-block: 1.25rem !important;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid-page;
+  }
+
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.8em;
+    font-weight: 400;
+    word-break: break-all;
+  }
+}

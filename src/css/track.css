@@ -1,0 +1,662 @@
+/* ------------------------------------------------------------------ */
+/* The world: one fixed WebGL canvas behind all content                */
+/* (src/world/world.ts). The page scrolls over it; the camera travels  */
+/* through it. Without WebGL the posters carry the instrument.          */
+
+.world {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  /* The largest viewport, so phone toolbars showing and hiding never resize the renderer. */
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out);
+}
+
+.world.is-on {
+  opacity: 1;
+}
+
+.no-world .world {
+  display: none;
+}
+
+.track {
+  /* The same column the stations after the track use (sections.css: --wrap 90rem), so the
+     left edge doesn't jog when the track hands over to them on wide screens. */
+  --edge: max(var(--gutter), calc((100vw - 90rem) / 2));
+  --col: clamp(22rem, 38vw, 35rem);
+  --gap: clamp(2rem, 4vw, 4.5rem);
+  position: relative;
+}
+
+.flow {
+  min-width: 0;
+  padding: 0 var(--edge);
+}
+
+/* The masthead floats over the world: a soft falloff from the top edge instead of a bar. */
+.masthead {
+  background: linear-gradient(rgb(10 29 30 / 0.82), rgb(10 29 30 / 0.5) 55%, rgb(10 29 30 / 0));
+}
+
+/* Flight rooms (src/flight.ts): an empty stretch between every two sections, so each flight
+   to the next station has the screen to itself. They close up when nothing flies: the calm
+   version, and no world. */
+.flight {
+  height: 90svh;
+  pointer-events: none;
+}
+
+.flight[data-flight='about'] {
+  height: 110svh;
+}
+
+/* The three flights made of the site's own objects (beads building the towers, towers coming
+   apart into the cloud, the cloud winding into the lane) get a full viewport of travel: they
+   are the beats worth two seconds, not one. */
+@media (min-width: 720px) {
+  .flight:is([data-flight='recovery'], [data-flight='registry'], [data-flight='duplicates']) {
+    height: 130svh;
+  }
+}
+
+@media (max-width: 719px) {
+  .flight,
+  .flight[data-flight='about'] {
+    height: 60svh;
+  }
+}
+
+.no-world .flight,
+:root:not([data-motion='full']) .flight {
+  height: 0;
+}
+
+/* Scroll room for the flight through the gate: nothing to read, the world fills it. */
+.gate {
+  height: 85svh;
+  pointer-events: none;
+}
+
+.no-3d .gate {
+  display: none;
+}
+
+/* Calm version (src/dom.ts, "Motion"): chosen, or asked for by the system and not yet overridden. */
+:root:not([data-motion='full']) {
+  .world {
+    /* The rig fades to zero before cutting cameras; a second CSS tween would lag that cut. */
+    transition: none;
+  }
+
+  .gate {
+    height: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Posters stand in for the console and the instrument only when the   */
+/* world can't run (no WebGL, or a model failed to load).              */
+
+.hero__poster {
+  display: none;
+  grid-row: 2;
+  grid-column: 1;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 12rem;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.no-world .hero__poster[src] {
+  display: block;
+}
+
+/* The slot runs past the fold for the live console; the poster stays whole on screen. */
+@media (min-width: 1100px), (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .no-world .hero__poster[src] {
+    top: 34svh;
+    /* The hero starts under the masthead, so its bottom edge is that far past the fold. */
+    bottom: calc(var(--mast) + 3svh);
+    height: auto;
+  }
+}
+
+.chapter__poster {
+  display: none;
+}
+
+.no-3d .chapter__poster[src] {
+  display: block;
+  width: min(100%, 26rem);
+  height: auto;
+  margin: 2rem 0 0;
+}
+
+/* A missing or failed image never shows a broken-image glyph. */
+img[data-failed] {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/* Callouts: a leader line from each part to a shared label column.    */
+/* A fixed layer over the world canvas, placed through its camera.      */
+
+.callouts {
+  display: none;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.callouts li {
+  --a: 0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+/* The leaders can cross live event lanes; the labels hold by their own soft shade, not a pool. */
+.callouts b,
+.callouts span {
+  text-shadow: 0 0 2px rgb(10 29 30 / 0.95), 0 0 10px rgb(10 29 30 / 0.9), 0 1px 22px rgb(10 29 30 / 0.8);
+}
+
+/* The anchor sits on the part; a 1px engraved line runs to the label column. Lines are
+   teal at rest and turn brass only when that layer is live (hovered in the list). */
+.callouts li::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--silver);
+  background: var(--petrol);
+  opacity: var(--a);
+}
+
+.callouts li::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: -0.5px;
+  width: calc(var(--len, 3rem) - 4px);
+  height: 1px;
+  background: color-mix(in oklab, var(--silver) 55%, var(--teal));
+  transform-origin: left center;
+  transform: scaleX(var(--a));
+}
+
+.callouts b,
+.callouts span {
+  position: absolute;
+  left: calc(var(--len, 3rem) + 0.625rem);
+  white-space: nowrap;
+  opacity: var(--a);
+  transform: translateX(calc((1 - var(--a)) * -6px));
+}
+
+.callouts b {
+  top: -0.7em;
+  font: 500 0.9375rem/1.2 var(--font-body);
+  color: var(--fg);
+}
+
+.callouts span {
+  top: 0.72em;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--fg-2);
+}
+
+.callouts li.is-hot::before {
+  border-color: var(--brass);
+  background: var(--brass);
+}
+
+.callouts li.is-hot::after {
+  background: var(--brass);
+}
+
+/* Only where the instrument stands beside the text; under it, the labels would float over
+   the reading column with nothing to point at. */
+@media (min-width: 68.75rem) {
+  .callouts {
+    display: block;
+  }
+}
+
+.no-3d .callouts {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero. The name owns the left; the complete gate and assembled       */
+/* console occupy separate regions on the right.                       */
+
+.hero {
+  /* Hubot Sans 800 / 125% / -0.03em measures 4.45em for "Madhur" and 8.875em for the full
+     name, so these sizes fill the measure without ever overflowing it. */
+  --name: min(calc((100vw - 2 * var(--gutter)) / 4.56), 30svh, 11rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(12.5rem, 1fr) auto;
+  min-height: calc(100svh - var(--mast));
+  padding: clamp(0.75rem, 2.5svh, 2rem) 0 clamp(1.25rem, 4svh, 2.5rem);
+}
+
+.hero__name {
+  grid-row: 1;
+  grid-column: 1;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: var(--name);
+  line-height: 0.86;
+  letter-spacing: -0.03em;
+  font-kerning: normal;
+  color: var(--fg);
+  text-wrap: nowrap;
+}
+
+.hero__name span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Optical alignment: pull each M's stem onto the text edge. */
+.hero__name span {
+  position: relative;
+  margin-left: -0.035em;
+}
+
+/* The letters stand on the bench under the same lamp as the instrument: a soft shadow falls
+   away from the light, and moves when the light follows the cursor. The scene writes --lx and
+   --ly (the on-screen shadow direction); the defaults are the lamp's resting place, upper left.
+   The shadow is a separate layer that only ever translates, so it never repaints the name. The
+   empty alt text keeps the copy out of the accessibility tree. */
+.hero__name span::before {
+  content: attr(data-t) / '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  color: transparent;
+  text-shadow: 0 0 0.035em rgb(3 12 13 / 0.62);
+  transform: translate3d(calc(var(--lx, 0.45) * 0.075em), calc(var(--ly, 0.6) * 0.075em), 0);
+  will-change: transform;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (min-width: 1100px) {
+  .hero__name span + span {
+    margin-left: 0;
+  }
+}
+
+.hero__slot {
+  grid-row: 1 / 3;
+  grid-column: 1;
+  position: relative;
+  z-index: 2;
+  /* Line 2's baseline sits at about 1.675em and its x-height at 1.125em (line-height 0.86):
+     the instrument covers only the lower part of the lowercase, so the name stays legible. */
+  margin-top: calc(var(--name) * 1.3);
+  pointer-events: none;
+}
+
+.hero__body {
+  grid-row: 3;
+  grid-column: 1;
+  position: relative;
+  z-index: 1;
+  padding-top: 1rem;
+  isolation: isolate;
+}
+
+.hero__body::before,
+.chapter > :is(p, .layers)::before {
+  content: '';
+  position: absolute;
+  inset: -4rem -4rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side, rgb(10 29 30 / 0.88), rgb(10 29 30 / 0.62) 70%, transparent 100%);
+}
+
+/* A chapter's paragraph travels (src/motion.ts), and a block in transit is a stacking context:
+   its pool would lie over the heading above it. So this one stays within the paragraph's own
+   margins, at full strength behind every line, with a short falloff above and below. */
+.chapter > p::before {
+  inset: -1.25rem -4rem;
+  background: linear-gradient(90deg, transparent, rgb(10 29 30 / 0.84) 4rem, rgb(10 29 30 / 0.84) calc(100% - 4rem), transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+  mask-image: linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+}
+
+.hero__role {
+  font: 600 clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem) / 1.2 var(--font-display);
+  font-stretch: 100%;
+  letter-spacing: -0.015em;
+  color: var(--fg-2);
+  margin: 0 0 0.75rem;
+}
+
+.hero__intro {
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+  line-height: 1.55;
+  max-width: 31rem;
+  margin: 0 0 1.375rem;
+}
+
+.hero__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin: 0;
+}
+
+/* Tablet widths: two lines, the instrument steps in front of the second. */
+@media (min-width: 40rem) and (max-width: 1099px) {
+  .hero__slot {
+    margin-top: calc(var(--name) * 1.45);
+  }
+}
+
+/* Landscape tablets and phones: stacking would leave the instrument a sliver of height, so the
+   reading column moves left under the name and the instrument takes the right half, stepping in
+   front of the second line. */
+@media (min-width: 44rem) and (max-width: 1099px) and (min-aspect-ratio: 5/4) {
+  .hero {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    column-gap: var(--gap);
+  }
+
+  .hero__name {
+    grid-column: 1 / -1;
+  }
+
+  .hero__slot {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: calc(var(--name) * 1.34);
+  }
+
+  .hero__poster {
+    grid-column: 2;
+    grid-row: 2 / -1;
+  }
+
+  .hero__body {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    align-self: end;
+    z-index: 3;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Wide layouts: two lines of name above the reading column, with the */
+/* gate above the instrument in the right half.                       */
+
+@media (min-width: 1100px), (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .hero {
+    --name: min(9.8vw, 17svh, 10rem);
+    grid-template-columns: minmax(0, var(--col)) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: var(--gap);
+    padding: clamp(1rem, 5svh, 3.5rem) 0 clamp(1.5rem, 7svh, 4.5rem);
+  }
+
+  .hero__name {
+    grid-column: 1;
+    line-height: 0.86;
+  }
+
+  /* Each word and its shadow share one line box. */
+  .hero__name span {
+    display: block;
+  }
+
+  /* The transparent poster and live instrument share the lower-right region. */
+  .hero__slot,
+  .hero__poster {
+    grid-area: auto;
+    position: absolute;
+    top: 45svh;
+    bottom: -11svh;
+    right: 0;
+    width: 50%;
+    margin: 0;
+  }
+
+  .hero__body {
+    grid-column: 1;
+    grid-row: 3;
+    z-index: 3;
+    padding-top: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Chapters inside the track                                            */
+
+.chapter {
+  padding: 5rem 0;
+}
+
+.chapter > p {
+  color: var(--fg-2);
+}
+
+.chapter > :is(p, .layers) {
+  position: relative;
+}
+
+.chapter--layers {
+  /* Scroll room for the exploded view to open and settle. */
+  min-height: 150svh;
+}
+
+@media (max-width: 1099px) {
+  .chapter {
+    padding-top: 3.5rem;
+  }
+}
+
+/* Leave a complete ring between the two-line name and the instrument on phones. The reading
+   copy follows the object instead of occupying the same bright pixels. */
+@media (max-width: 43.99rem), (min-width: 44rem) and (max-width: 1099px) and (max-aspect-ratio: 5/4) {
+  .hero {
+    grid-template-rows: auto minmax(60svh, 1fr) auto;
+  }
+
+  .hero__slot,
+  .hero__poster {
+    grid-area: auto;
+    position: absolute;
+    inset: 48svh 0 auto;
+    height: 40svh;
+    margin: 0;
+  }
+
+  .hero__role {
+    position: relative;
+    top: calc(-60svh - 0.25rem);
+  }
+}
+
+@media (max-width: 1099px) {
+  .hero__body::before,
+  .chapter > :is(p, .layers)::before {
+    inset-inline: calc(-1 * var(--edge));
+  }
+}
+
+.layers {
+  margin: 2.5rem 0 0;
+  max-width: var(--measure);
+}
+
+.layers > div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0 1.25rem;
+  padding: 1.125rem 0;
+  border-top: 1px solid var(--rule);
+  transition: opacity 200ms ease;
+}
+
+.layers > div:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.layers dt {
+  font: 600 1.0625rem/1.5 var(--font-display);
+}
+
+.layers dd {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 0.9375rem;
+}
+
+.layers > div.is-hot dt {
+  color: var(--accent-text);
+}
+
+@media (hover: hover) {
+  .layers:hover > div:not(:hover) {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 30rem) {
+  .layers > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chapter--recovery {
+  padding-bottom: 8rem;
+}
+
+@media (min-width: 1100px) {
+  .chapter {
+    max-width: var(--col);
+    padding: 22vh 0;
+  }
+
+  /* The column is narrow here. Sized from it, so that no word is wider than the column and
+     "service down" holds one line (at the page's heading size it broke into four lines). */
+  .chapter h2 {
+    font-size: calc(var(--col) / 8.6);
+  }
+
+  .chapter--recovery {
+    min-height: calc(100svh - var(--mast));
+    padding: 16vh 0 12vh;
+  }
+}
+
+/* Upright tablets: every station opens with its object alone in the top band of the screen,
+   and the reading starts under it (src/motion.ts lets copy leave before it reaches the band).
+   Without this the column was full width and the objects stood behind the text. */
+@media (min-width: 45rem) and (max-width: 1099px) and (orientation: portrait) {
+  .has-world :is(.chapter, .registry, .story, .speed, .experience, .about) {
+    padding-top: 44svh;
+  }
+}
+
+/* The smallest phones: "downstream" stays inside its column. */
+@media (max-width: 22.5rem) {
+  .chapter h2 {
+    font-size: min(2.5rem, 12.4vw);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Without WebGL, wide screens: every station that docks its reading to one side shows its
+   object as a still in the other half (stills taken from the live models), instead of leaving
+   half the screen empty. The files are only requested when this state applies. */
+@media (min-width: 68.75rem) {
+  .no-3d .chapter__poster[src] {
+    position: absolute;
+    left: calc(100% + clamp(3rem, 7vw, 8rem));
+    top: clamp(3rem, 12vh, 8rem);
+    width: min(36vw, 31rem);
+    margin: 0;
+  }
+
+  .no-world :is(.chapter--recovery, .registry, .experience, .contact)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto;
+    width: min(40vw, 36rem);
+    aspect-ratio: 9 / 7;
+    background: center / contain no-repeat;
+    pointer-events: none;
+    /* The stills are on the bench's own dark: their edges dissolve into the page. */
+    -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+  }
+
+  /* (Over the track's own full-width falloff, which this station no longer needs.) */
+  .no-world .track .chapter--recovery::before {
+    inset: clamp(4rem, 16vh, 10rem) auto auto calc(100% + clamp(3rem, 7vw, 8rem));
+    width: min(30vw, 26rem);
+    height: auto;
+    aspect-ratio: 4 / 5;
+    background-image: url('/models/poster.webp');
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .no-world .registry::before {
+    left: var(--pad-x);
+    top: clamp(6rem, 18vh, 11rem);
+    aspect-ratio: 900 / 684;
+    background-image: url('/models/poster-registry.webp');
+  }
+
+  .no-world .experience::before {
+    left: var(--pad-x);
+    top: clamp(8rem, 24vh, 14rem);
+    background-image: url('/models/poster-timeline.webp');
+  }
+
+  .no-world .contact::before {
+    right: var(--pad-x);
+    top: 50%;
+    transform: translateY(-50%);
+    aspect-ratio: 900 / 702;
+    background-image: url('/models/poster-clock.webp');
+  }
+}
